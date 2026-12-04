@@ -1,5 +1,5 @@
-import {describe, expect, it} from '@jest/globals';
 import {JsonGedcomData} from 'topola';
+import {describe, expect, it} from 'vitest';
 import {
   findRelationshipPath,
   getAncestors,

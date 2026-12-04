@@ -1,4 +1,4 @@
-import {jest} from '@jest/globals';
+import {vi} from 'vitest';
 
 /**
  * Mocks the global sessionStorage object and returns the underlying dictionary object
@@ -8,14 +8,14 @@ export function mockSessionStorage(): {[key: string]: string} {
   const sessionStorageMock: {[key: string]: string} = {};
   Object.defineProperty(global, 'sessionStorage', {
     value: {
-      getItem: jest.fn((key: string) => sessionStorageMock[key] || null),
-      setItem: jest.fn((key: string, value: string) => {
+      getItem: vi.fn((key: string) => sessionStorageMock[key] || null),
+      setItem: vi.fn((key: string, value: string) => {
         sessionStorageMock[key] = value;
       }),
-      removeItem: jest.fn((key: string) => {
+      removeItem: vi.fn((key: string) => {
         delete sessionStorageMock[key];
       }),
-      clear: jest.fn(() => {
+      clear: vi.fn(() => {
         for (const key in sessionStorageMock) {
           delete sessionStorageMock[key];
         }
@@ -23,7 +23,7 @@ export function mockSessionStorage(): {[key: string]: string} {
       get length() {
         return Object.keys(sessionStorageMock).length;
       },
-      key: jest.fn((index: number) => {
+      key: vi.fn((index: number) => {
         return Object.keys(sessionStorageMock)[index] || null;
       }),
     },

@@ -1,14 +1,14 @@
-import {beforeEach, describe, expect, it, jest} from '@jest/globals';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {getPeople, getRelatives as getRelativesApi, Person} from 'wikitree-js';
 import {mockSessionStorage} from './test_helpers';
 import {loadData} from './wikitree_api';
 
 // 1. Service Mocking (Recommended): Mock the 'wikitree-js' module
-jest.mock('wikitree-js', () => ({
-  clientLogin: jest.fn(),
-  getLoggedInUserName: jest.fn(),
-  getPeople: jest.fn(),
-  getRelatives: jest.fn(),
+vi.mock('wikitree-js', () => ({
+  clientLogin: vi.fn(),
+  getLoggedInUserName: vi.fn(),
+  getPeople: vi.fn(),
+  getRelatives: vi.fn(),
 }));
 
 describe('WikiTree API DataSource', () => {
@@ -28,7 +28,7 @@ describe('WikiTree API DataSource', () => {
 
   beforeEach(() => {
     sessionStorageMock = mockSessionStorage();
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     global.window = {
       location: {
@@ -41,11 +41,11 @@ describe('WikiTree API DataSource', () => {
   describe('loadData caching', () => {
     it('caches data and avoids redundant API calls for the same ID', async () => {
       // Mock wikitree-js getRelatives (which is imported as getRelativesApi in wikitree_api.ts)
-      const mockGetRelatives = jest.mocked(getRelativesApi);
+      const mockGetRelatives = vi.mocked(getRelativesApi);
       mockGetRelatives.mockResolvedValue([mockSmith]);
 
       // Mock wikitree-js getPeople (for getAncestors call)
-      const mockGetPeople = jest.mocked(getPeople);
+      const mockGetPeople = vi.mocked(getPeople);
       mockGetPeople.mockResolvedValue([mockSmith]);
 
       // 1. Initial load
@@ -103,7 +103,7 @@ describe('WikiTree API DataSource', () => {
     it('demonstrates mocking window.fetch directly', async () => {
       // Restore wikitree-js getRelatives mock to actual implementation
       // so it calls fetch (if it runs in node, we mock fetch globally)
-      const mockGetRelatives = jest.mocked(getRelativesApi);
+      const mockGetRelatives = vi.mocked(getRelativesApi);
       mockGetRelatives.mockImplementation(async (keys, fields, options) => {
         // Simple mock implementation of what wikitree-js wikitree API wrapper does:
         // It performs a fetch to options.apiUrl or default API url.
@@ -113,14 +113,14 @@ describe('WikiTree API DataSource', () => {
       });
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const mockFetch = jest.fn<() => Promise<any>>().mockResolvedValue({
+      const mockFetch = vi.fn<() => Promise<any>>().mockResolvedValue({
         status: 200,
         json: async () => [mockSmith],
       });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       global.fetch = mockFetch as any;
 
-      const mockGetPeople = jest.mocked(getPeople);
+      const mockGetPeople = vi.mocked(getPeople);
       mockGetPeople.mockResolvedValue([mockSmith]);
 
       // Call loadData which will execute our mock implementation calling fetch
