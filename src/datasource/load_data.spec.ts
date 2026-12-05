@@ -27,4 +27,30 @@ describe('loadFile', () => {
     expect([4549, 4909]).toContain(gedcom.length);
     expect(images.size).toBe(1);
   });
+
+  it('loads non-ASCII file names from GEDZIP without the UTF-8 flag', async () => {
+    const file = Buffer.from(
+      zipSync({
+        'test.ged': readFileSync('src/datasource/testdata/test.ged'),
+        'bilder/Åsa.jpg': readFileSync('src/datasource/testdata/topola.jpg'),
+      }),
+    );
+    // Clear the UTF-8 flag (bit 11) in local and central directory headers,
+    // like zip tools that write UTF-8 names without setting it
+    // (e.g. macOS Finder "Compress").
+    for (let i = 0; i + 4 <= file.length; i++) {
+      const signature = file.readUInt32LE(i);
+      const flagOffset =
+        signature === 0x04034b50 ? 6 : signature === 0x02014b50 ? 8 : 0;
+      if (flagOffset) {
+        file.writeUInt16LE(
+          file.readUInt16LE(i + flagOffset) & ~0x800,
+          i + flagOffset,
+        );
+      }
+    }
+    const blob = new Blob([file]) as globalThis.Blob;
+    const {images} = await loadFile(blob);
+    expect(Array.from(images.keys())).toEqual(['bilder/åsa.jpg']);
+  });
 });

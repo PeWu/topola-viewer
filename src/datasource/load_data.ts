@@ -1,5 +1,5 @@
 import {Buffer} from 'buffer';
-import {strFromU8, unzip, Unzipped} from 'fflate';
+import {strFromU8, strToU8, unzip, Unzipped} from 'fflate';
 import {ModelData} from 'topola/model';
 import {analyticsEvent} from '../util/analytics';
 import {TopolaError} from '../util/error';
@@ -77,6 +77,24 @@ export function revokeObjectUrls(
   }
 }
 
+/**
+ * fflate decodes zip entry names that don't have the UTF-8 flag set as
+ * Latin-1. Many zip tools (e.g. macOS Finder, Info-ZIP) write UTF-8 names
+ * without setting the flag, so re-decode such names as UTF-8 when valid.
+ */
+function decodeZipFileName(fileName: string): string {
+  if (!/[\x80-\xff]/.test(fileName) || /[Ā-￿]/.test(fileName)) {
+    return fileName;
+  }
+  try {
+    return new TextDecoder('utf-8', {fatal: true}).decode(
+      strToU8(fileName, true),
+    );
+  } catch {
+    return fileName;
+  }
+}
+
 async function loadGedzip(
   blob: Blob,
 ): Promise<{gedcom: string; images: Map<string, string>}> {
@@ -103,7 +121,9 @@ async function loadGedzip(
         }
       } else {
         // Save image for later.
-        const normalizedKey = fileName.replace(/\\/g, '/').toLowerCase();
+        const normalizedKey = decodeZipFileName(fileName)
+          .replace(/\\/g, '/')
+          .toLowerCase();
         images.set(
           normalizedKey,
           URL.createObjectURL(new Blob([unzipped[fileName] as BlobPart])),
