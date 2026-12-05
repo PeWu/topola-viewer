@@ -11,7 +11,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: prober-${{ github.workflow }}
+  group: prober-docker
   cancel-in-progress: false
 
 jobs:
