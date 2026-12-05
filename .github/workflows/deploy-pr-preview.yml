@@ -1,0 +1,139 @@
+name: Deploy PR Preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Pull request number'
+        required: true
+        type: string
+      action:
+        description: 'Action to perform'
+        required: false
+        default: 'deploy'
+        type: choice
+        options:
+          - deploy
+          - cleanup
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gh-pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Validate PR number
+        id: validate
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid PR number: must be a positive integer."
+            exit 1
+          fi
+          echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout PR head
+        uses: actions/checkout@v7
+        with:
+          ref: refs/pull/${{ steps.validate.outputs.pr_number }}/head
+          fetch-depth: 1
+
+      - name: Get PR head SHA
+        id: commit
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+
+      - name: Deploy PR preview to GitHub Pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.validate.outputs.pr_number }}
+          SHORT_SHA: ${{ steps.commit.outputs.short_sha }}
+        run: |
+          git remote set-url origin "https://git:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          npx gh-pages -d dist --dest "pr-${PR_NUMBER}" --add -u "github-actions-bot <support+actions@github.com>" -m "Deploy PR #${PR_NUMBER} preview (${SHORT_SHA})"
+
+      - name: Comment preview URL on PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.validate.outputs.pr_number }}
+          SHORT_SHA: ${{ steps.commit.outputs.short_sha }}
+        run: |
+          BODY=$(printf 'PR preview deployed for commit `%s`:\nhttps://pewu.github.io/topola-viewer/pr-%s/\n' "$SHORT_SHA" "$PR_NUMBER")
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+
+  cleanup:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.action == 'cleanup') ||
+      (github.event_name == 'pull_request_target' && github.event.action == 'closed')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Validate PR number
+        id: validate
+        env:
+          PR_NUMBER: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid PR number: must be a positive integer."
+            exit 1
+          fi
+          echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout gh-pages branch
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          fetch-depth: 1
+
+      - name: Remove PR preview directory
+        env:
+          PR_NUMBER: ${{ steps.validate.outputs.pr_number }}
+        run: |
+          PREVIEW_DIR="pr-${PR_NUMBER}"
+          if [ ! -d "$PREVIEW_DIR" ]; then
+            echo "Preview directory '${PREVIEW_DIR}' does not exist; nothing to clean up."
+            exit 0
+          fi
+
+          git config user.name "github-actions-bot"
+          git config user.email "support+actions@github.com"
+          git rm -r -- "$PREVIEW_DIR"
+          if git diff --cached --quiet; then
+            echo "No tracked files removed from '${PREVIEW_DIR}'; skipping commit."
+            exit 0
+          fi
+          git commit -m "Remove PR #${PR_NUMBER} preview"
+          git push origin HEAD:gh-pages
