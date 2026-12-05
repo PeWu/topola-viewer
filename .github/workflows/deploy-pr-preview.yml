@@ -15,8 +15,8 @@ on:
         options:
           - deploy
           - cleanup
-  pull_request_target:
-    types: [closed]
+  schedule:
+    - cron: '0 4 * * *'
 
 permissions:
   contents: read
@@ -92,9 +92,7 @@ jobs:
           gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$BODY"
 
   cleanup:
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.action == 'cleanup') ||
-      (github.event_name == 'pull_request_target' && github.event.action == 'closed')
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'cleanup'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -104,7 +102,7 @@ jobs:
       - name: Validate PR number
         id: validate
         env:
-          PR_NUMBER: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.number || inputs.pr_number }}
+          PR_NUMBER: ${{ inputs.pr_number }}
         run: |
           if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
             echo "::error::Invalid PR number: must be a positive integer."
@@ -136,4 +134,56 @@ jobs:
             exit 0
           fi
           git commit -m "Remove PR #${PR_NUMBER} preview"
+          git push origin HEAD:gh-pages
+
+  cleanup-closed:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+
+    steps:
+      - name: Checkout gh-pages branch
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          fetch-depth: 1
+
+      - name: Remove previews for closed PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          REMOVED=()
+
+          for dir in pr-*/; do
+            dir="${dir%/}"
+            pr_number="${dir#pr-}"
+            if ! [[ "$pr_number" =~ ^[1-9][0-9]*$ ]]; then
+              continue
+            fi
+
+            state=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${pr_number}" --jq '.state')
+            if [ "$state" = "closed" ]; then
+              echo "PR #${pr_number} is closed; removing ${dir}"
+              git rm -r -- "$dir"
+              REMOVED+=("#${pr_number}")
+            else
+              echo "PR #${pr_number} is ${state}; keeping ${dir}"
+            fi
+          done
+
+          if [ "${#REMOVED[@]}" -eq 0 ] || git diff --cached --quiet; then
+            echo "No closed PR previews to clean up."
+            exit 0
+          fi
+
+          printf -v removed_list '%s, ' "${REMOVED[@]}"
+          removed_list="${removed_list%, }"
+
+          git config user.name "github-actions-bot"
+          git config user.email "support+actions@github.com"
+          git commit -m "Remove closed PR previews (${removed_list})"
           git push origin HEAD:gh-pages
