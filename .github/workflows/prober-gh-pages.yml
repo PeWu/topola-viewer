@@ -19,7 +19,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: prober-${{ github.workflow }}
+  group: prober-gh-pages
   cancel-in-progress: false
 
 jobs:
