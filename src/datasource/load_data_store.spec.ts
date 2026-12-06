@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from '@jest/globals';
+import {beforeEach, describe, expect, it} from 'vitest';
 import {storeGedcom} from './gedcom_store';
 import {loadGedcom} from './load_data';
 import {mockSessionStorage} from './test_helpers';

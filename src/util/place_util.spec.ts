@@ -1,4 +1,4 @@
-import {describe, expect, it} from '@jest/globals';
+import {describe, expect, it} from 'vitest';
 import {PlaceDisplay, shortenPlace} from './place_util';
 
 const LONG = 'Cyclone, Keating Township, McKean, Pennsylvania, United States';

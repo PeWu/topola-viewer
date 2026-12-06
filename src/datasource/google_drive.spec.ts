@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import {beforeEach, describe, expect, it, jest} from '@jest/globals';
 import {Blob} from 'buffer';
 import dedent from 'dedent';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {DataSourceEnum, SourceSelection} from './data_source';
 import {
   GoogleDriveAuthError,
@@ -15,11 +15,11 @@ import {
 import {mockSessionStorage} from './test_helpers';
 
 // Mock googleDriveService
-jest.mock('./google_drive_service', () => ({
+vi.mock('./google_drive_service', () => ({
   googleDriveService: {
-    getAccessToken: jest.fn(),
-    init: jest.fn(),
-    signOut: jest.fn(),
+    getAccessToken: vi.fn(),
+    init: vi.fn(),
+    signOut: vi.fn(),
   },
   GOOGLE_DRIVE_CACHE_KEY_PREFIX: 'google-drive:',
 }));
@@ -33,10 +33,10 @@ describe('GoogleDriveDataSource', () => {
     sessionStorageMock = mockSessionStorage();
 
     // Mock fetch
-    global.fetch = jest.fn() as any;
+    global.fetch = vi.fn() as any;
     global.window = global as any;
 
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('isNewData', () => {
@@ -78,7 +78,7 @@ describe('GoogleDriveDataSource', () => {
     });
 
     it('throws GoogleDriveAuthError if no access token is available', async () => {
-      jest.mocked(googleDriveService.getAccessToken).mockReturnValue(null);
+      vi.mocked(googleDriveService.getAccessToken).mockReturnValue(null);
 
       await expect(dataSource.loadData(spec)).rejects.toThrow(
         GoogleDriveAuthError,
@@ -86,10 +86,10 @@ describe('GoogleDriveDataSource', () => {
     });
 
     it('throws GoogleDriveAuthError if fetch returns 401, 403, or 404', async () => {
-      jest
-        .mocked(googleDriveService.getAccessToken)
-        .mockReturnValue('mock-token');
-      jest.mocked(global.fetch).mockResolvedValue({
+      vi.mocked(googleDriveService.getAccessToken).mockReturnValue(
+        'mock-token',
+      );
+      vi.mocked(global.fetch).mockResolvedValue({
         status: 403,
         statusText: 'Forbidden',
       } as any);
@@ -100,10 +100,10 @@ describe('GoogleDriveDataSource', () => {
     });
 
     it('throws generic error if fetch returns other non-200 status', async () => {
-      jest
-        .mocked(googleDriveService.getAccessToken)
-        .mockReturnValue('mock-token');
-      jest.mocked(global.fetch).mockResolvedValue({
+      vi.mocked(googleDriveService.getAccessToken).mockReturnValue(
+        'mock-token',
+      );
+      vi.mocked(global.fetch).mockResolvedValue({
         status: 500,
         statusText: 'Internal Server Error',
       } as any);
@@ -114,9 +114,9 @@ describe('GoogleDriveDataSource', () => {
     });
 
     it('successfully fetches, parses and returns data', async () => {
-      jest
-        .mocked(googleDriveService.getAccessToken)
-        .mockReturnValue('mock-token');
+      vi.mocked(googleDriveService.getAccessToken).mockReturnValue(
+        'mock-token',
+      );
 
       const gedcomContent = dedent`
         0 HEAD
@@ -129,9 +129,9 @@ describe('GoogleDriveDataSource', () => {
         0 TRLR
       `;
       const mockBlob = new Blob([gedcomContent]) as any;
-      jest.mocked(global.fetch).mockResolvedValue({
+      vi.mocked(global.fetch).mockResolvedValue({
         status: 200,
-        blob: jest.fn<() => Promise<Blob>>().mockResolvedValue(mockBlob),
+        blob: vi.fn<() => Promise<Blob>>().mockResolvedValue(mockBlob),
       } as any);
 
       const result = await dataSource.loadData(spec);

@@ -1,5 +1,6 @@
-import {afterEach, beforeEach, describe, expect, it, jest} from '@jest/globals';
 import * as H from 'history';
+import type {Mock} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {ChartType} from '../chart/chart_types';
 import {DataSourceEnum} from '../datasource/data_source';
 import {
@@ -22,14 +23,14 @@ import {
 describe('url_args', () => {
   const originalEnv = process.env;
   let documentMock: {
-    querySelector: jest.Mock;
+    querySelector: Mock;
   };
 
   beforeEach(() => {
     process.env = {...originalEnv};
     // Mock document globally
     documentMock = {
-      querySelector: jest.fn().mockReturnValue(null),
+      querySelector: vi.fn().mockReturnValue(null),
     };
     Object.defineProperty(global, 'document', {
       value: documentMock,
@@ -56,7 +57,7 @@ describe('url_args', () => {
 
     it('returns meta tag url if meta tag is present and valid', () => {
       const mockMeta = {
-        getAttribute: jest.fn().mockReturnValue('http://example.com/meta.ged'),
+        getAttribute: vi.fn().mockReturnValue('http://example.com/meta.ged'),
       };
       documentMock.querySelector.mockReturnValue(mockMeta);
 
@@ -69,7 +70,7 @@ describe('url_args', () => {
 
     it('ignores template placeholder in meta tag', () => {
       const mockMeta = {
-        getAttribute: jest.fn().mockReturnValue('{{ env "STATIC_URL" }}'),
+        getAttribute: vi.fn().mockReturnValue('{{ env "STATIC_URL" }}'),
       };
       documentMock.querySelector.mockReturnValue(mockMeta);
 
@@ -78,7 +79,7 @@ describe('url_args', () => {
 
     it('ignores __ placeholder in meta tag', () => {
       const mockMeta = {
-        getAttribute: jest.fn().mockReturnValue('__STATIC_URL_PLACEHOLDER__'),
+        getAttribute: vi.fn().mockReturnValue('__STATIC_URL_PLACEHOLDER__'),
       };
       documentMock.querySelector.mockReturnValue(mockMeta);
 
@@ -254,7 +255,7 @@ describe('url_args', () => {
       // Mock window.matchMedia for desktop
       Object.defineProperty(global, 'window', {
         value: {
-          matchMedia: jest.fn().mockReturnValue({matches: false}),
+          matchMedia: vi.fn().mockReturnValue({matches: false}),
         },
         writable: true,
         configurable: true,
@@ -267,7 +268,7 @@ describe('url_args', () => {
       // Mock window.matchMedia for mobile
       Object.defineProperty(global, 'window', {
         value: {
-          matchMedia: jest.fn().mockReturnValue({matches: true}),
+          matchMedia: vi.fn().mockReturnValue({matches: true}),
         },
         writable: true,
         configurable: true,
