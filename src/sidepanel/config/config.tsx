@@ -1,5 +1,6 @@
-import {Radio, Stack, Text} from '@mantine/core';
+import {Button, Radio, Stack, Text, Tooltip} from '@mantine/core';
 import {ParsedQuery} from 'query-string';
+import {ReactNode} from 'react';
 import {FormattedMessage} from 'react-intl';
 import type {ColorTarget} from 'topola/toolkit';
 import {GedcomData} from '../../util/gedcom_util';
@@ -34,6 +35,15 @@ export enum Titles {
   HIDE,
   SHOW,
 }
+
+/** Whether to show all generations above/below the selected person. */
+export enum GenerationLimit {
+  ALL,
+  LIMITED,
+}
+
+export const DEFAULT_GENERATION_LIMIT_COUNT = 3;
+const MAX_GENERATION_LIMIT_COUNT = 99;
 
 export const DEFAULT_FONT_FAMILY = 'Montserrat';
 
@@ -108,6 +118,10 @@ export interface Config {
   placeCount: number;
   occupations: Occupations;
   titles: Titles;
+  generationsUp: GenerationLimit;
+  generationsUpCount: number;
+  generationsDown: GenerationLimit;
+  generationsDownCount: number;
 }
 
 export const DEFALUT_CONFIG: Config = {
@@ -120,6 +134,10 @@ export const DEFALUT_CONFIG: Config = {
   placeCount: DEFAULT_PLACE_DISPLAY_COUNT,
   occupations: Occupations.HIDE,
   titles: Titles.HIDE,
+  generationsUp: GenerationLimit.ALL,
+  generationsUpCount: DEFAULT_GENERATION_LIMIT_COUNT,
+  generationsDown: GenerationLimit.ALL,
+  generationsDownCount: DEFAULT_GENERATION_LIMIT_COUNT,
 };
 
 const COLOR_ARG = new Map<string, ChartColors>([
@@ -174,6 +192,11 @@ const TITLES_ARG = new Map<string, Titles>([
 const TITLES_ARG_INVERSE = new Map<Titles, string>();
 TITLES_ARG.forEach((v, k) => TITLES_ARG_INVERSE.set(v, k));
 
+function parseGenerationCount(value: string | undefined): number | undefined {
+  const count = parseInt(value ?? '', 10);
+  return count >= 0 && count <= MAX_GENERATION_LIMIT_COUNT ? count : undefined;
+}
+
 export function argsToConfig(args: ParsedQuery<unknown>): Config {
   const getParam = (name: string) => {
     const value = args[name];
@@ -182,6 +205,9 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
 
   const rawFont = getParam('ff');
   const placeCount = parseInt(getParam('pn') ?? '', 10);
+  // A generation limit is present in the URL only when it is set.
+  const generationsUp = parseGenerationCount(getParam('gu'));
+  const generationsDown = parseGenerationCount(getParam('gd'));
   return {
     color: COLOR_ARG.get(getParam('c') ?? '') ?? DEFALUT_CONFIG.color,
     colorTarget:
@@ -194,6 +220,17 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
     occupations:
       OCCUPATIONS_ARG.get(getParam('o') ?? '') ?? DEFALUT_CONFIG.occupations,
     titles: TITLES_ARG.get(getParam('t') ?? '') ?? DEFALUT_CONFIG.titles,
+    generationsUp:
+      generationsUp !== undefined
+        ? GenerationLimit.LIMITED
+        : DEFALUT_CONFIG.generationsUp,
+    generationsUpCount: generationsUp ?? DEFALUT_CONFIG.generationsUpCount,
+    generationsDown:
+      generationsDown !== undefined
+        ? GenerationLimit.LIMITED
+        : DEFALUT_CONFIG.generationsDown,
+    generationsDownCount:
+      generationsDown ?? DEFALUT_CONFIG.generationsDownCount,
   };
 }
 
@@ -234,13 +271,111 @@ export function configToArgs(config: Config): ParsedQuery {
     config.titles !== DEFALUT_CONFIG.titles
       ? (TITLES_ARG_INVERSE.get(config.titles) ?? null)
       : null;
+  result.gu =
+    config.generationsUp === GenerationLimit.LIMITED
+      ? String(config.generationsUpCount)
+      : null;
+  result.gd =
+    config.generationsDown === GenerationLimit.LIMITED
+      ? String(config.generationsDownCount)
+      : null;
   return result;
+}
+
+/** Maximum number of generations above the selected person, if limited. */
+export function getGenerationsUp(config: Config): number | undefined {
+  return config.generationsUp === GenerationLimit.LIMITED
+    ? config.generationsUpCount
+    : undefined;
+}
+
+/** Maximum number of generations below the selected person, if limited. */
+export function getGenerationsDown(config: Config): number | undefined {
+  return config.generationsDown === GenerationLimit.LIMITED
+    ? config.generationsDownCount
+    : undefined;
+}
+
+const NUMBER_INPUT_STYLE = {
+  width: '6em',
+  marginLeft: '1.5em',
+  padding: '6px 10px',
+  fontSize: '11px',
+  lineHeight: 1.2,
+  color: 'rgba(0, 0, 0, 0.87)',
+  border: '1px solid rgba(34, 36, 38, 0.15)',
+  borderRadius: 4,
+} as const;
+
+/** Settings item with "all" / "limit to [N]" choices. */
+function GenerationLimitItem(props: {
+  title: ReactNode;
+  limit: GenerationLimit;
+  count: number;
+  onChange: (limit: GenerationLimit, count: number) => void;
+}) {
+  return (
+    <div className="item" style={{padding: '0 15px 0 25px'}}>
+      <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+        {props.title}
+      </Text>
+      <Radio.Group
+        value={props.limit === GenerationLimit.LIMITED ? 'limited' : 'all'}
+        onChange={(val) =>
+          props.onChange(
+            val === 'limited' ? GenerationLimit.LIMITED : GenerationLimit.ALL,
+            props.count,
+          )
+        }
+      >
+        <Stack gap={4}>
+          <Radio
+            value="all"
+            label={
+              <FormattedMessage
+                id="config.generations.ALL"
+                defaultMessage="all"
+              />
+            }
+          />
+          <div style={{display: 'flex', alignItems: 'center'}}>
+            <Radio
+              value="limited"
+              label={
+                <FormattedMessage
+                  id="config.generations.LIMITED"
+                  defaultMessage="limit to"
+                />
+              }
+            />
+            {props.limit === GenerationLimit.LIMITED && (
+              <input
+                type="number"
+                min={0}
+                max={MAX_GENERATION_LIMIT_COUNT}
+                style={NUMBER_INPUT_STYLE}
+                value={props.count}
+                onChange={(e) => {
+                  const n = parseGenerationCount(e.target.value);
+                  if (n !== undefined) {
+                    props.onChange(GenerationLimit.LIMITED, n);
+                  }
+                }}
+              />
+            )}
+          </div>
+        </Stack>
+      </Radio.Group>
+    </div>
+  );
 }
 
 export function ConfigPanel(props: {
   gedcom: GedcomData;
   config: Config;
   onChange: (patch: Partial<Config>) => void;
+  /** Expands all the branches collapsed with the chart's [-] buttons. */
+  onExpandAll?: () => void;
 }) {
   return (
     <form className="details" onSubmit={(e) => e.preventDefault()}>
@@ -492,16 +627,7 @@ export function ConfigPanel(props: {
                     type="number"
                     min={1}
                     max={10}
-                    style={{
-                      width: '4em',
-                      marginLeft: '1.5em',
-                      padding: '6px 10px',
-                      fontSize: '11px',
-                      lineHeight: 1.2,
-                      color: 'rgba(0, 0, 0, 0.87)',
-                      border: '1px solid rgba(34, 36, 38, 0.15)',
-                      borderRadius: 4,
-                    }}
+                    style={NUMBER_INPUT_STYLE}
                     value={props.config.placeCount}
                     onChange={(e) => {
                       const n = parseInt(e.target.value, 10);
@@ -599,6 +725,63 @@ export function ConfigPanel(props: {
               />
             </Stack>
           </Radio.Group>
+        </div>
+
+        <GenerationLimitItem
+          title={
+            <FormattedMessage
+              id="config.generations_up"
+              defaultMessage="Generations above"
+            />
+          }
+          limit={props.config.generationsUp}
+          count={props.config.generationsUpCount}
+          onChange={(generationsUp, generationsUpCount) =>
+            props.onChange({generationsUp, generationsUpCount})
+          }
+        />
+
+        <GenerationLimitItem
+          title={
+            <FormattedMessage
+              id="config.generations_down"
+              defaultMessage="Generations below"
+            />
+          }
+          limit={props.config.generationsDown}
+          count={props.config.generationsDownCount}
+          onChange={(generationsDown, generationsDownCount) =>
+            props.onChange({generationsDown, generationsDownCount})
+          }
+        />
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage id="config.branches" defaultMessage="Branches" />
+          </Text>
+          <Tooltip
+            position="bottom-start"
+            multiline
+            w={240}
+            label={
+              <FormattedMessage
+                id="config.expand_all.tooltip"
+                defaultMessage="Shows again all the branches hidden with the [-] buttons of the chart."
+              />
+            }
+          >
+            <Button
+              variant="default"
+              size="xs"
+              disabled={!props.onExpandAll}
+              onClick={() => props.onExpandAll?.()}
+            >
+              <FormattedMessage
+                id="config.expand_all"
+                defaultMessage="Expand all branches"
+              />
+            </Button>
+          </Tooltip>
         </div>
       </Stack>
     </form>

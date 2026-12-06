@@ -58,6 +58,13 @@ export function Chart(props: ChartProps) {
   useEffect(() => {
     const propsWithProcessedData: ChartProps = {...props, data: processedData};
     if (prevProps) {
+      // Collapsed branches are kept when settings change, but not when
+      // expanding all branches or loading another tree.
+      const expandAllChanged =
+        props.expandAllRequest !== prevProps.expandAllRequest;
+      if (expandAllChanged || props.data !== prevProps.data) {
+        chartWrapper.current.expandAll();
+      }
       const initialRender =
         props.data !== prevProps.data ||
         props.chartType !== prevProps.chartType ||
@@ -70,14 +77,21 @@ export function Chart(props: ChartProps) {
         props.titles !== prevProps.titles ||
         props.placeDisplay !== prevProps.placeDisplay ||
         props.placeCount !== prevProps.placeCount;
+      const limitsChanged =
+        props.generationsUp !== prevProps.generationsUp ||
+        props.generationsDown !== prevProps.generationsDown;
       const resetPosition =
         props.chartType !== prevProps.chartType ||
         props.data !== prevProps.data ||
         props.selection.id !== prevProps.selection.id ||
-        props.selection.generation !== prevProps.selection.generation;
+        props.selection.generation !== prevProps.selection.generation ||
+        limitsChanged ||
+        expandAllChanged;
       chartWrapper.current.renderChart(propsWithProcessedData, intl, {
         initialRender,
         resetPosition,
+        limitsChanged,
+        expandAll: expandAllChanged,
       });
     } else {
       chartWrapper.current.renderChart(propsWithProcessedData, intl, {
