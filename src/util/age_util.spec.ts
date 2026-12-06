@@ -1,5 +1,5 @@
-import {describe, expect, it} from '@jest/globals';
 import {createIntl} from 'react-intl';
+import {describe, expect, it} from 'vitest';
 import {calcAge} from './age_util';
 
 const intl = createIntl({

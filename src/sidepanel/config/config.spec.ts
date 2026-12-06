@@ -1,4 +1,4 @@
-import {describe, expect, it} from '@jest/globals';
+import {describe, expect, it} from 'vitest';
 import {configToArgs, DEFALUT_CONFIG, Occupations, Titles} from './config';
 
 describe('configToArgs', () => {
