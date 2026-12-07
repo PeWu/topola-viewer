@@ -16,6 +16,7 @@ import {
   ChartConfig,
   ClickInfo,
   createChart,
+  LayoutNode,
   LayoutResult,
   Slot,
   StyleScheme,
@@ -56,6 +57,56 @@ import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 const ZOOM_FACTOR = 1.3;
 
 type ViewerChartTheme = TextBoxTheme & FancyTheme & TransitTheme;
+
+/**
+ * A node whose expander position on screen should be kept after the next
+ * layout, given by its position in the scrollable container.
+ */
+interface ScrollAnchor {
+  nodeId: string;
+  slot: Slot;
+  x: number;
+  y: number;
+  /** Set when the click expanded a branch. */
+  revealed?: Slot;
+}
+
+/** Converts a layout coordinate into the scrollable container's coordinates. */
+function toContainerPoint(
+  layout: LayoutResult,
+  offsetX: number,
+  offsetY: number,
+  scale: number,
+  x: number,
+  y: number,
+): [number, number] {
+  return [
+    offsetX + (layout.origin[0] + x) * scale,
+    offsetY + (layout.origin[1] + y) * scale,
+  ];
+}
+
+/** Returns the nodes of the branch shown again under or above a node. */
+function getRevealedNodes(
+  layout: LayoutResult,
+  nodeId: string,
+  revealed: Slot,
+): LayoutNode[] {
+  const revealedIds = new Set<string>();
+  for (const link of layout.links) {
+    if (link.kind !== 'parentChild') {
+      continue;
+    }
+    if (revealed === 'children') {
+      if (link.fromNodeId === nodeId && link.fromSlot === 'children') {
+        revealedIds.add(link.toNodeId);
+      }
+    } else if (link.toNodeId === nodeId && link.toSlot === revealed) {
+      revealedIds.add(link.fromNodeId);
+    }
+  }
+  return layout.nodes.filter((node) => revealedIds.has(node.id));
+}
 
 function transitLabels(intl: IntlShape): TransitLabels {
   return {
@@ -181,9 +232,12 @@ export class ChartWrapper {
   private lastChartType?: ChartType;
   private lastStartIndi?: string;
   private latestProps?: ChartProps;
+  private lastLayout?: LayoutResult;
   private collapsed = new Set<`${string}:${Slot}`>();
   /** Whether the next layout should scroll the start person into view. */
   private resetPositionOnLayout = false;
+  /** Node to keep in place after the next expander layout. */
+  private scrollAnchor?: ScrollAnchor;
 
   /**
    * Keeps the viewport in step with the chart. The chart reports every layout
@@ -193,9 +247,13 @@ export class ChartWrapper {
     layout: LayoutResult,
     info: {animated: boolean},
   ) => {
+    this.lastLayout = layout;
+    const anchor = this.scrollAnchor;
+    this.scrollAnchor = undefined;
     this.syncViewport(layout, {
       animate: info.animated,
       resetPosition: this.resetPositionOnLayout,
+      anchor,
     });
     this.resetPositionOnLayout = false;
   };
@@ -223,6 +281,48 @@ export class ChartWrapper {
     this.chart = undefined;
   }
 
+  /** Expands all the collapsed branches, from the next render. */
+  expandAll() {
+    this.collapsed.clear();
+  }
+
+  private captureScrollAnchor(
+    nodeId: string,
+    slot: Slot,
+    expanding: boolean,
+  ): ScrollAnchor | undefined {
+    const layout = this.lastLayout;
+    const parent = select('#svgContainer').node() as Element | null;
+    if (!layout || !parent) {
+      return undefined;
+    }
+    const node = layout.nodes.find((n) => n.id === nodeId);
+    if (!node) {
+      return undefined;
+    }
+    const scale = zoomTransform(parent).k;
+    const offsetX =
+      max([0, (parent.clientWidth - layout.size[0] * scale) / 2]) ?? 0;
+    const offsetY =
+      max([0, (parent.clientHeight - layout.size[1] * scale) / 2]) ?? 0;
+    const anchorOffset = node.expanderAnchors[slot];
+    const [x, y] = toContainerPoint(
+      layout,
+      offsetX,
+      offsetY,
+      scale,
+      node.x + anchorOffset.x,
+      node.y + anchorOffset.y,
+    );
+    return {
+      nodeId,
+      slot,
+      x,
+      y,
+      revealed: expanding ? slot : undefined,
+    };
+  }
+
   private handlePersonClick = (info: ClickInfo) => {
     const props = this.latestProps;
     if (!props) {
@@ -248,11 +348,13 @@ export class ChartWrapper {
       return;
     }
     const key: `${string}:${Slot}` = `${nodeId}:${slot}`;
-    if (this.collapsed.has(key)) {
+    const expanding = this.collapsed.has(key);
+    if (expanding) {
       this.collapsed.delete(key);
     } else {
       this.collapsed.add(key);
     }
+    this.scrollAnchor = this.captureScrollAnchor(nodeId, slot, expanding);
     const shouldAnimate =
       !this.latestProps.freezeAnimation &&
       this.latestProps.chartType !== ChartType.Fancy;
@@ -285,6 +387,7 @@ export class ChartWrapper {
         animate: false,
         expanders: false,
         updateSvgSize: false,
+        maxDescendantGenerations: props.generationsDown,
         theme: {
           ...DEFAULT_FANCY_THEME,
           fontFamily,
@@ -314,6 +417,8 @@ export class ChartWrapper {
         hideId,
         hideSex,
         animate,
+        maxAncestorGenerations: props.generationsUp,
+        maxDescendantGenerations: props.generationsDown,
         onPersonClick: this.handlePersonClick,
         onFamilyClick: this.handleFamilyClick,
         onExpanderClick: this.handleExpanderClick,
@@ -336,6 +441,8 @@ export class ChartWrapper {
       chart:
         props.chartType === ChartType.Relatives ? 'relatives' : 'hourglass',
       direction: 'down',
+      maxAncestorGenerations: props.generationsUp,
+      maxDescendantGenerations: props.generationsDown,
       expanders: true,
       animate,
       updateSvgSize: false,
@@ -354,7 +461,11 @@ export class ChartWrapper {
 
   private syncViewport(
     layout: LayoutResult,
-    options: {animate: boolean; resetPosition: boolean},
+    options: {
+      animate: boolean;
+      resetPosition: boolean;
+      anchor?: ScrollAnchor;
+    },
   ) {
     const svg = select('#chartSvg');
     const parent = select('#svgContainer').node() as Element | null;
@@ -390,11 +501,66 @@ export class ChartWrapper {
 
     const dx = parent.clientWidth / 2 - layout.origin[0] * scale;
     const dy = parent.clientHeight / 2 - layout.origin[1] * scale;
-    const offsetX = max([0, (parent.clientWidth - layout.size[0] * scale) / 2]);
-    const offsetY = max([
-      0,
-      (parent.clientHeight - layout.size[1] * scale) / 2,
-    ]);
+    const offsetX =
+      max([0, (parent.clientWidth - layout.size[0] * scale) / 2]) ?? 0;
+    const offsetY =
+      max([0, (parent.clientHeight - layout.size[1] * scale) / 2]) ?? 0;
+
+    let targetScrollLeft: number | undefined;
+    let targetScrollTop: number | undefined;
+    if (options.resetPosition) {
+      targetScrollLeft = -dx;
+      targetScrollTop = -dy;
+    } else if (options.anchor) {
+      // After a click on a [+]/[-] button, keep the clicked node where it was
+      // on the screen, so that the branch appears or disappears around it.
+      const anchor = options.anchor;
+      const anchorNode = layout.nodes.find((node) => node.id === anchor.nodeId);
+      if (anchorNode) {
+        const anchorOffset = anchorNode.expanderAnchors[anchor.slot];
+        const [anchorX, anchorY] = toContainerPoint(
+          layout,
+          offsetX,
+          offsetY,
+          scale,
+          anchorNode.x + anchorOffset.x,
+          anchorNode.y + anchorOffset.y,
+        );
+        let scrollLeft = parent.scrollLeft + anchorX - anchor.x;
+        let scrollTop = parent.scrollTop + anchorY - anchor.y;
+
+        // In a wide chart, the branch shown again by a [+] button can be far
+        // from the button. If it would be out of view, center it.
+        const revealed = anchor.revealed
+          ? getRevealedNodes(layout, anchorNode.id, anchor.revealed)
+          : [];
+        if (revealed.length > 0) {
+          const [revealedX, revealedY] = toContainerPoint(
+            layout,
+            offsetX,
+            offsetY,
+            scale,
+            revealed.reduce((sum, node) => sum + node.x, 0) / revealed.length,
+            revealed.reduce((sum, node) => sum + node.y, 0) / revealed.length,
+          );
+          const margin = 100;
+          if (
+            revealedX < scrollLeft + margin ||
+            revealedX > scrollLeft + parent.clientWidth - margin
+          ) {
+            scrollLeft = revealedX - parent.clientWidth / 2;
+          }
+          if (
+            revealedY < scrollTop + margin ||
+            revealedY > scrollTop + parent.clientHeight - margin
+          ) {
+            scrollTop = revealedY - parent.clientHeight / 2;
+          }
+        }
+        targetScrollLeft = scrollLeft;
+        targetScrollTop = scrollTop;
+      }
+    }
 
     // Interrupt any in-flight viewport transition so rapid clicks stay synchronized.
     svg.interrupt();
@@ -408,19 +574,19 @@ export class ChartWrapper {
         .attr('transform', `translate(${offsetX}, ${offsetY})`)
         .attr('width', layout.size[0] * scale)
         .attr('height', layout.size[1] * scale);
-      if (options.resetPosition) {
+      if (targetScrollLeft !== undefined && targetScrollTop !== undefined) {
         svgTransition
-          .tween('scrollLeft', scrollLeftTween(-dx))
-          .tween('scrollTop', scrollTopTween(-dy));
+          .tween('scrollLeft', scrollLeftTween(targetScrollLeft))
+          .tween('scrollTop', scrollTopTween(targetScrollTop));
       }
     } else {
       svg
         .attr('transform', `translate(${offsetX}, ${offsetY})`)
         .attr('width', layout.size[0] * scale)
         .attr('height', layout.size[1] * scale);
-      if (options.resetPosition) {
-        parent.scrollLeft = -dx;
-        parent.scrollTop = -dy;
+      if (targetScrollLeft !== undefined && targetScrollTop !== undefined) {
+        parent.scrollLeft = targetScrollLeft;
+        parent.scrollTop = targetScrollTop;
       }
     }
   }
@@ -432,7 +598,12 @@ export class ChartWrapper {
   renderChart(
     props: ChartProps,
     intl: IntlShape,
-    args: {initialRender: boolean; resetPosition: boolean} = {
+    args: {
+      initialRender: boolean;
+      resetPosition: boolean;
+      limitsChanged?: boolean;
+      expandAll?: boolean;
+    } = {
       initialRender: false,
       resetPosition: false,
     },
@@ -440,12 +611,23 @@ export class ChartWrapper {
     this.latestProps = props;
 
     // Nothing changed — the SVG is already correct. Skip re-render.
-    if (!args.initialRender && !args.resetPosition) {
+    if (
+      !args.initialRender &&
+      !args.resetPosition &&
+      !args.limitsChanged &&
+      !args.expandAll
+    ) {
       return;
     }
 
     // Freeze changing selection after initial rendering.
-    if (this.chart && !args.initialRender && props.freezeAnimation) {
+    if (
+      this.chart &&
+      !args.initialRender &&
+      !args.limitsChanged &&
+      !args.expandAll &&
+      props.freezeAnimation
+    ) {
       return;
     }
 
@@ -469,6 +651,7 @@ export class ChartWrapper {
     const shouldAnimate =
       !isFirstMount &&
       !args.initialRender &&
+      !props.freezeAnimation &&
       props.chartType !== ChartType.Fancy;
 
     // The viewport follows from handleLayout.
@@ -492,6 +675,15 @@ export class ChartWrapper {
         this.buildConfig(props, this.graph, intl, false),
         viewState,
       );
+    } else if (args.limitsChanged) {
+      const limitPatch =
+        props.chartType === ChartType.Fancy
+          ? {maxDescendantGenerations: props.generationsDown}
+          : {
+              maxAncestorGenerations: props.generationsUp,
+              maxDescendantGenerations: props.generationsDown,
+            };
+      chart.patchConfig({...limitPatch, animate: shouldAnimate}, viewState);
     } else {
       chart.patchConfig({animate: shouldAnimate});
       chart.update(viewState);
