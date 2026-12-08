@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-var-requires */
-import {beforeEach, describe, expect, it, jest} from '@jest/globals';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {
   GOOGLE_DRIVE_CACHE_KEY_PREFIX,
   GOOGLE_DRIVE_TOKEN_EXPIRES_AT_KEY,
@@ -20,12 +20,12 @@ describe('GoogleDriveService', () => {
   let headMock: any;
   let documentMock: any;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     sessionStorageMock = mockSessionStorage();
 
     // Mock document
     headMock = {
-      appendChild: jest.fn((el: any) => {
+      appendChild: vi.fn((el: any) => {
         if (el.onload) {
           setTimeout(() => el.onload(), 0);
         }
@@ -33,14 +33,14 @@ describe('GoogleDriveService', () => {
     };
 
     documentMock = {
-      querySelector: jest.fn().mockReturnValue(null),
-      createElement: jest.fn().mockImplementation(() => ({
+      querySelector: vi.fn().mockReturnValue(null),
+      createElement: vi.fn().mockImplementation(() => ({
         src: '',
         async: false,
         defer: false,
         onload: null,
         onerror: null,
-        remove: jest.fn(),
+        remove: vi.fn(),
       })),
       head: headMock,
     };
@@ -54,7 +54,7 @@ describe('GoogleDriveService', () => {
     // Mock global window objects
     (global as any).window = global;
     (global as any).gapi = {
-      load: jest.fn((apiName: string, config: any) => {
+      load: vi.fn((apiName: string, config: any) => {
         if (config && config.callback) {
           config.callback();
         }
@@ -62,11 +62,11 @@ describe('GoogleDriveService', () => {
     };
 
     mockTokenClient = {
-      requestAccessToken: jest.fn(),
+      requestAccessToken: vi.fn(),
     };
 
-    initTokenClientSpy = jest.fn().mockReturnValue(mockTokenClient);
-    revokeSpy = jest.fn((token: string, callback: () => void) => callback());
+    initTokenClientSpy = vi.fn().mockReturnValue(mockTokenClient);
+    revokeSpy = vi.fn((token: string, callback: () => void) => callback());
 
     (global as any).google = {
       accounts: {
@@ -76,19 +76,24 @@ describe('GoogleDriveService', () => {
         },
       },
       picker: {
-        DocsView: jest.fn().mockImplementation(() => ({
-          setMimeTypes: jest.fn().mockReturnThis(),
-        })),
-        PickerBuilder: jest.fn().mockImplementation(() => ({
-          addView: jest.fn().mockReturnThis(),
-          setOAuthToken: jest.fn().mockReturnThis(),
-          setDeveloperKey: jest.fn().mockReturnThis(),
-          setCallback: jest.fn().mockReturnThis(),
-          setSize: jest.fn().mockReturnThis(),
-          build: jest.fn().mockReturnValue({
-            setVisible: jest.fn(),
-          }),
-        })),
+        DocsView: vi.fn().mockImplementation(function () {
+          return {
+            setMimeTypes: vi.fn().mockReturnThis(),
+          };
+        }),
+        PickerBuilder: vi.fn().mockImplementation(function () {
+          return {
+            addView: vi.fn().mockReturnThis(),
+            setOAuthToken: vi.fn().mockReturnThis(),
+            setDeveloperKey: vi.fn().mockReturnThis(),
+            setCallback: vi.fn().mockReturnThis(),
+            setSize: vi.fn().mockReturnThis(),
+
+            build: vi.fn().mockReturnValue({
+              setVisible: vi.fn(),
+            }),
+          };
+        }),
         ViewId: {
           DOCS: 'docs',
         },
@@ -101,12 +106,11 @@ describe('GoogleDriveService', () => {
 
     // Reset modules so that module-scoped variables (like loadingScripts and retryCounts)
     // are fresh for every test.
-    jest.resetModules();
-    const {
-      GoogleDriveService: FreshGoogleDriveService,
-    } = require('./google_drive_service');
+    vi.resetModules();
+    const {GoogleDriveService: FreshGoogleDriveService} =
+      await import('./google_drive_service');
     service = new FreshGoogleDriveService();
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('isGoogleDriveConfigured', () => {
@@ -139,7 +143,7 @@ describe('GoogleDriveService', () => {
     });
 
     it('throws error and clears initPromise on load failure', async () => {
-      const consoleErrorSpy = jest
+      const consoleErrorSpy = vi
         .spyOn(console, 'error')
         .mockImplementation(() => {
           // No-op
