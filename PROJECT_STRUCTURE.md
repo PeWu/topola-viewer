@@ -9,7 +9,7 @@ into subdirectories.
 ## Purpose of this Directory
 
 The root directory orchestrates the project. It contains configuration files for
-various tools (Vite, ESLint, Jest, Playwright, TypeScript), metadata about
+various tools (Vite, ESLint, Vitest, Playwright, TypeScript), metadata about
 dependencies (`package.json`), and scripts for common tasks. It glues together
 the source code in `src`, the static assets in `public`, and the tests in
 `tests`.
@@ -59,8 +59,8 @@ in the project:
   Playwright end-to-end testing framework.
 - **[playwright.prober.config.ts](playwright.prober.config.ts)**: Separate
   Playwright config for prober (live smoke) tests against deployed URLs.
-- **[jest.config.ts](jest.config.ts)**: Configuration file for the Jest testing
-  framework used for unit tests.
+- **[vitest.config.mts](vitest.config.mts)**: Configuration file for the Vitest
+  testing framework used for unit tests.
 
 ### Documentation & Assets
 
