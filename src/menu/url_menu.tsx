@@ -1,7 +1,7 @@
 import {Button, Group, Modal, Stack, TextInput} from '@mantine/core';
 import {IconCloudDownload} from '@tabler/icons-react';
 import queryString from 'query-string';
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useNavigate} from 'react-router';
 import {analyticsEvent} from '../util/analytics';
@@ -15,13 +15,11 @@ interface Props {
 export function UrlMenu(props: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [url, setUrl] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (dialogOpen) {
       setUrl('');
-      setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [dialogOpen]);
 
@@ -66,7 +64,6 @@ export function UrlMenu(props: Props) {
               placeholder="https://"
               value={url}
               onChange={(e) => setUrl(e.currentTarget.value)}
-              ref={inputRef}
               data-autofocus
             />
             <p style={{margin: 0}}>

@@ -1,5 +1,5 @@
 import {Center, Loader} from '@mantine/core';
-import {useCallback} from 'react';
+import {useCallback, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {Chart} from '../chart/chart';
 import {
@@ -19,6 +19,7 @@ import {useUrlState} from '../hooks/use_url_state';
 import {useWebMcpBridge} from '../hooks/use_webmcp_bridge';
 import {GoogleAuthModal} from '../menu/google_auth_modal';
 import {TopBar} from '../menu/top_bar';
+import {getGenerationsDown, getGenerationsUp} from '../sidepanel/config/config';
 import {SidePanel} from '../sidepanel/side-panel';
 import {analyticsEvent} from '../util/analytics';
 import {IndiInfo} from '../util/gedcom_util';
@@ -37,6 +38,8 @@ export enum AppState {
  * chart rendering (both Topola 4 and Donatso), side panel settings, and Google Drive auth workflows.
  */
 export function ViewPage() {
+  // Incremented to expand all the branches collapsed in the chart.
+  const [expandAllRequest, setExpandAllRequest] = useState(0);
   const intl = useIntl();
 
   const {
@@ -166,6 +169,9 @@ export function ViewPage() {
         titles={config.titles}
         placeDisplay={config.place}
         placeCount={config.placeCount}
+        generationsUp={getGenerationsUp(config)}
+        generationsDown={getGenerationsDown(config)}
+        expandAllRequest={expandAllRequest}
         onFirstRender={() => setLoadingStatus('')}
       />
     );
@@ -197,6 +203,12 @@ export function ViewPage() {
                 expanded={showSidePanel}
                 onToggle={onToggleSidePanel}
                 onConfigChange={onConfigChange}
+                onExpandAll={
+                  chartType !== ChartType.Fancy &&
+                  chartType !== ChartType.Donatso
+                    ? () => setExpandAllRequest((n) => n + 1)
+                    : undefined
+                }
               />
               <div className="pusher">{renderChart(selection)}</div>
             </div>

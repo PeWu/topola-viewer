@@ -884,6 +884,8 @@ export interface TransitConfigOptions {
   hideId: (person: PersonRecord) => boolean;
   hideSex: boolean;
   animate: boolean;
+  maxAncestorGenerations?: number;
+  maxDescendantGenerations?: number;
   onPersonClick: (info: ClickInfo) => void;
   onFamilyClick: (info: ClickInfo) => void;
   onExpanderClick: (info: {nodeId: string; slot: Slot}) => void;
@@ -898,6 +900,8 @@ export function createTransitConfig(
     graph,
     chart: 'hourglass',
     direction: 'right',
+    maxAncestorGenerations: options.maxAncestorGenerations,
+    maxDescendantGenerations: options.maxDescendantGenerations,
     expanders: true,
     animate: options.animate,
     updateSvgSize: false,
