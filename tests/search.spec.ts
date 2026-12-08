@@ -91,6 +91,7 @@ test.describe('Search functionality and global shortcut', () => {
 
     const modalInput = page.getByPlaceholder('https://');
     await expect(modalInput).toBeVisible();
+    await expect(modalInput).toBeFocused();
     await modalInput.blur();
 
     await page.keyboard.press('/');
@@ -109,6 +110,7 @@ test.describe('Search functionality and global shortcut', () => {
     await page.getByText('Open', {exact: true}).click();
     await page.getByText('Load from URL').click();
 
+    await expect(page.getByPlaceholder('https://')).toBeFocused();
     const cancelButton = page.getByRole('button', {name: 'Cancel'});
     await cancelButton.focus();
     await expect(cancelButton).toBeFocused();
