@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-var-requires */
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {
   GOOGLE_DRIVE_CACHE_KEY_PREFIX,
@@ -88,7 +87,6 @@ describe('GoogleDriveService', () => {
             setDeveloperKey: vi.fn().mockReturnThis(),
             setCallback: vi.fn().mockReturnThis(),
             setSize: vi.fn().mockReturnThis(),
-
             build: vi.fn().mockReturnValue({
               setVisible: vi.fn(),
             }),
