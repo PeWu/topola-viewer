@@ -168,7 +168,7 @@ export function Intro() {
           width: 770,
           maxWidth: '95vw',
           margin: 'auto',
-          maxHeight: 'calc(100vh - 50px)',
+          maxHeight: 'calc(100% - 16px)',
           overflowY: 'auto',
         }}
       >

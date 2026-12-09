@@ -11,6 +11,7 @@ import {
 import {ChartType} from '../chart/chart_types';
 import {ErrorMessage, ErrorPopup} from '../components/error_display';
 import {ProgressPill} from '../components/progress_pill';
+import {V4Banner} from '../components/v4_banner';
 import {DataSourceEnum} from '../datasource/data_source';
 import {DonatsoChart} from '../donatso-chart';
 import {useGenealogyLoader} from '../hooks/use_genealogy_loader';
@@ -254,6 +255,7 @@ export function ViewPage() {
         onGoogleSignOut={onGoogleSignOut}
         onGoogleTokenAcquired={() => setHasGoogleToken(true)}
       />
+      <V4Banner standalone={standalone} />
       {renderMainArea()}
       {showAuthModal && failedFileId && (
         <GoogleAuthModal
