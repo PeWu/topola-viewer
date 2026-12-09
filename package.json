@@ -40,7 +40,7 @@
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.1",
     "svg2pdf.js": "^2.9.0",
-    "topola": "4.0.0-rc.3",
+    "topola": "^4.0.0",
     "turbocommons-ts": "^3.8.0",
     "unified": "^11.0.5",
     "wikitree-js": "^0.5.0"
