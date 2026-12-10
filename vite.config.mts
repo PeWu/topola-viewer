@@ -1,7 +1,6 @@
 import {defineConfig} from 'vite';
 import {resolve} from 'path';
 import react from '@vitejs/plugin-react';
-import viteTsconfigPaths from 'vite-tsconfig-paths';
 import {execSync} from 'child_process';
 
 let gitSha = '';
@@ -22,7 +21,6 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    viteTsconfigPaths(),
     {
       name: 'transform-index-plugin',
       transformIndexHtml(html: string) {
@@ -34,13 +32,14 @@ export default defineConfig({
     },
   ],
   resolve: {
+    tsconfigPaths: true,
     alias: [
       {
         // Remove Google Analytics code if VITE_GOOGLE_ANALYTICS is set to 'false'
         // Handles both formats of import statements used in this project
         find: /\.?\.\/util\/analytics/, replacement: process.env.VITE_GOOGLE_ANALYTICS?.trim() === 'false'
-          ? resolve(__dirname, 'src/util/analytics_noop.ts')
-          : resolve(__dirname, 'src/util/analytics.ts')
+          ? resolve(import.meta.dirname, 'src/util/analytics_noop.ts')
+          : resolve(import.meta.dirname, 'src/util/analytics.ts')
       },
     ],
   },
