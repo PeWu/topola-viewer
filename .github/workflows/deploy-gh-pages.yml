@@ -11,11 +11,11 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
-    - name: Checkout v4 branch
+    - name: Checkout v3 branch
       uses: actions/checkout@v7
       with:
-        ref: v4
-        path: _v4
+        ref: v3
+        path: _v3
     - name: Use Node.js
       uses: actions/setup-node@v6
       with:
@@ -27,8 +27,8 @@ jobs:
         VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         VITE_GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
 
-    - name: Build v4 preview
-      working-directory: _v4
+    - name: Build v3
+      working-directory: _v3
       run: |
         npm ci
         npm run build
@@ -36,8 +36,8 @@ jobs:
         VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         VITE_GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
 
-    - name: Bundle v4 into dist/v4
-      run: cp -r _v4/dist dist/v4
+    - name: Bundle v3 into dist/v3
+      run: cp -r _v3/dist dist/v3
 
     - name: Deploy
       run: |

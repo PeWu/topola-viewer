@@ -1,20 +1,14 @@
+import {Button, Radio, Stack, Text, Tooltip} from '@mantine/core';
 import {ParsedQuery} from 'query-string';
 import {ReactNode} from 'react';
 import {FormattedMessage} from 'react-intl';
-import {
-  Button,
-  Checkbox,
-  Form,
-  Header,
-  Input,
-  Item,
-  Popup,
-} from 'semantic-ui-react';
+import type {ColorTarget} from 'topola/toolkit';
 import {GedcomData} from '../../util/gedcom_util';
 import {DEFAULT_PLACE_DISPLAY_COUNT, PlaceDisplay} from '../../util/place_util';
 import {SourceHead} from '../head/head';
 
 export {PlaceDisplay};
+export type {ColorTarget};
 
 export enum ChartColors {
   NO_COLOR,
@@ -41,6 +35,7 @@ export enum Titles {
   HIDE,
   SHOW,
 }
+
 /** Whether to show all generations above/below the selected person. */
 export enum GenerationLimit {
   ALL,
@@ -50,8 +45,73 @@ export enum GenerationLimit {
 export const DEFAULT_GENERATION_LIMIT_COUNT = 3;
 const MAX_GENERATION_LIMIT_COUNT = 99;
 
+export const DEFAULT_FONT_FAMILY = 'Montserrat';
+
+export const ALLOWED_FONTS = [
+  'Montserrat',
+  'Roboto',
+  'Open Sans',
+  'Lato',
+  'Lora',
+  'Merriweather',
+] as const;
+
+export type AllowedFont = (typeof ALLOWED_FONTS)[number];
+
+export function isAllowedFont(value: string | undefined): value is AllowedFont {
+  return (
+    value !== undefined && (ALLOWED_FONTS as readonly string[]).includes(value)
+  );
+}
+
+const GOOGLE_FONT_STYLESHEETS: Readonly<Record<AllowedFont, string>> = {
+  Montserrat:
+    'https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap',
+  Roboto:
+    'https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,700;1,400&display=swap',
+  'Open Sans':
+    'https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,700;1,400&display=swap',
+  Lato: 'https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap',
+  Lora: 'https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,700;1,400&display=swap',
+  Merriweather:
+    'https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap',
+};
+
+const SERIF_FONTS: ReadonlySet<AllowedFont> = new Set(['Lora', 'Merriweather']);
+
+export function getFontFamilyStack(font: AllowedFont): string {
+  const quoted = font.includes(' ') ? `'${font}'` : font;
+  return SERIF_FONTS.has(font)
+    ? `${quoted}, Georgia, serif`
+    : `${quoted}, verdana, arial, sans-serif`;
+}
+
+export function ensureGoogleFontLoaded(font: AllowedFont): void {
+  if (typeof document === 'undefined' || font === DEFAULT_FONT_FAMILY) {
+    return;
+  }
+  const id = `topola-google-font-${font.toLowerCase().replace(/\s+/g, '-')}`;
+  if (document.getElementById(id)) {
+    return;
+  }
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.crossOrigin = 'anonymous';
+  link.href = GOOGLE_FONT_STYLESHEETS[font];
+  document.head.appendChild(link);
+
+  const quoted = font.includes(' ') ? `"${font}"` : font;
+  if (document.fonts?.load) {
+    void document.fonts.load(`400 12px ${quoted}`).catch(() => undefined);
+    void document.fonts.load(`700 12px ${quoted}`).catch(() => undefined);
+  }
+}
+
 export interface Config {
   color: ChartColors;
+  colorTarget: ColorTarget;
+  fontFamily: AllowedFont;
   id: Ids;
   sex: Sex;
   place: PlaceDisplay;
@@ -66,6 +126,8 @@ export interface Config {
 
 export const DEFALUT_CONFIG: Config = {
   color: ChartColors.COLOR_BY_GENERATION,
+  colorTarget: 'background',
+  fontFamily: DEFAULT_FONT_FAMILY,
   id: Ids.SHOW,
   sex: Sex.SHOW,
   place: PlaceDisplay.FULL,
@@ -85,6 +147,14 @@ const COLOR_ARG = new Map<string, ChartColors>([
 ]);
 const COLOR_ARG_INVERSE = new Map<ChartColors, string>();
 COLOR_ARG.forEach((v, k) => COLOR_ARG_INVERSE.set(v, k));
+
+const COLOR_TARGET_ARG = new Map<string, ColorTarget>([
+  ['b', 'background'],
+  ['f', 'frame'],
+  ['n', 'name'],
+]);
+const COLOR_TARGET_ARG_INVERSE = new Map<ColorTarget, string>();
+COLOR_TARGET_ARG.forEach((v, k) => COLOR_TARGET_ARG_INVERSE.set(v, k));
 
 const ID_ARG = new Map<string, Ids>([
   ['h', Ids.HIDE],
@@ -121,6 +191,7 @@ const TITLES_ARG = new Map<string, Titles>([
 ]);
 const TITLES_ARG_INVERSE = new Map<Titles, string>();
 TITLES_ARG.forEach((v, k) => TITLES_ARG_INVERSE.set(v, k));
+
 function parseGenerationCount(value: string | undefined): number | undefined {
   const count = parseInt(value ?? '', 10);
   return count >= 0 && count <= MAX_GENERATION_LIMIT_COUNT ? count : undefined;
@@ -132,12 +203,16 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
     return typeof value === 'string' ? value : undefined;
   };
 
+  const rawFont = getParam('ff');
   const placeCount = parseInt(getParam('pn') ?? '', 10);
   // A generation limit is present in the URL only when it is set.
   const generationsUp = parseGenerationCount(getParam('gu'));
   const generationsDown = parseGenerationCount(getParam('gd'));
   return {
     color: COLOR_ARG.get(getParam('c') ?? '') ?? DEFALUT_CONFIG.color,
+    colorTarget:
+      COLOR_TARGET_ARG.get(getParam('ct') ?? '') ?? DEFALUT_CONFIG.colorTarget,
+    fontFamily: isAllowedFont(rawFont) ? rawFont : DEFALUT_CONFIG.fontFamily,
     id: ID_ARG.get(getParam('i') ?? '') ?? DEFALUT_CONFIG.id,
     sex: SEX_ARG.get(getParam('s') ?? '') ?? DEFALUT_CONFIG.sex,
     place: PLACE_ARG.get(getParam('p') ?? '') ?? DEFALUT_CONFIG.place,
@@ -159,32 +234,33 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
   };
 }
 
-/**
- * Returns the URL parameters for the given config. Parameters left at their
- * default value are set to null so that they are removed from the URL;
- * otherwise a previous value would stay in the URL and the setting could not
- * be changed back to its default.
- */
 export function configToArgs(config: Config): ParsedQuery {
-  const result: ParsedQuery = {
-    c: COLOR_ARG_INVERSE.get(config.color) ?? null,
-    i: ID_ARG_INVERSE.get(config.id) ?? null,
-    s: SEX_ARG_INVERSE.get(config.sex) ?? null,
-    p: null,
-    pn: null,
-    gu: null,
-    gd: null,
-  };
-  const place = PLACE_ARG_INVERSE.get(config.place);
-  if (place && config.place !== PlaceDisplay.FULL) {
-    result.p = place;
+  const result: ParsedQuery = {};
+  const color = COLOR_ARG_INVERSE.get(config.color);
+  if (color) {
+    result.c = color;
   }
-  if (
+  result.ct =
+    config.colorTarget !== DEFALUT_CONFIG.colorTarget
+      ? (COLOR_TARGET_ARG_INVERSE.get(config.colorTarget) ?? null)
+      : null;
+  result.ff =
+    config.fontFamily !== DEFALUT_CONFIG.fontFamily ? config.fontFamily : null;
+  const id = ID_ARG_INVERSE.get(config.id);
+  if (id) {
+    result.i = id;
+  }
+  const sex = SEX_ARG_INVERSE.get(config.sex);
+  if (sex) {
+    result.s = sex;
+  }
+  const place = PLACE_ARG_INVERSE.get(config.place);
+  result.p = place && config.place !== PlaceDisplay.FULL ? place : null;
+  result.pn =
     config.place === PlaceDisplay.SHORT &&
     config.placeCount !== DEFALUT_CONFIG.placeCount
-  ) {
-    result.pn = String(config.placeCount);
-  }
+      ? String(config.placeCount)
+      : null;
   // Set to null when hidden (the default), so that a previous `o=s` or `t=s`
   // is removed from the URL and the setting can be changed back to "hide".
   result.o =
@@ -195,12 +271,14 @@ export function configToArgs(config: Config): ParsedQuery {
     config.titles !== DEFALUT_CONFIG.titles
       ? (TITLES_ARG_INVERSE.get(config.titles) ?? null)
       : null;
-  if (config.generationsUp === GenerationLimit.LIMITED) {
-    result.gu = String(config.generationsUpCount);
-  }
-  if (config.generationsDown === GenerationLimit.LIMITED) {
-    result.gd = String(config.generationsDownCount);
-  }
+  result.gu =
+    config.generationsUp === GenerationLimit.LIMITED
+      ? String(config.generationsUpCount)
+      : null;
+  result.gd =
+    config.generationsDown === GenerationLimit.LIMITED
+      ? String(config.generationsDownCount)
+      : null;
   return result;
 }
 
@@ -218,6 +296,17 @@ export function getGenerationsDown(config: Config): number | undefined {
     : undefined;
 }
 
+const NUMBER_INPUT_STYLE = {
+  width: '6em',
+  marginLeft: '1.5em',
+  padding: '6px 10px',
+  fontSize: '11px',
+  lineHeight: 1.2,
+  color: 'rgba(0, 0, 0, 0.87)',
+  border: '1px solid rgba(34, 36, 38, 0.15)',
+  borderRadius: 4,
+} as const;
+
 /** Settings item with "all" / "limit to [N]" choices. */
 function GenerationLimitItem(props: {
   title: ReactNode;
@@ -226,399 +315,418 @@ function GenerationLimitItem(props: {
   onChange: (limit: GenerationLimit, count: number) => void;
 }) {
   return (
-    <Item>
-      <Item.Content>
-        <Header sub>{props.title}</Header>
-        <Form.Field className="no-margin">
-          <Checkbox
-            radio
+    <div className="item" style={{padding: '0 15px 0 25px'}}>
+      <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+        {props.title}
+      </Text>
+      <Radio.Group
+        value={props.limit === GenerationLimit.LIMITED ? 'limited' : 'all'}
+        onChange={(val) =>
+          props.onChange(
+            val === 'limited' ? GenerationLimit.LIMITED : GenerationLimit.ALL,
+            props.count,
+          )
+        }
+      >
+        <Stack gap={4}>
+          <Radio
+            value="all"
             label={
               <FormattedMessage
-                tagName="label"
                 id="config.generations.ALL"
                 defaultMessage="all"
               />
             }
-            name="checkboxRadioGroup"
-            value="all"
-            checked={props.limit === GenerationLimit.ALL}
-            onClick={() => props.onChange(GenerationLimit.ALL, props.count)}
           />
-        </Form.Field>
-        <Form.Field className="no-margin">
-          <Checkbox
-            radio
-            label={
-              <FormattedMessage
-                tagName="label"
-                id="config.generations.LIMITED"
-                defaultMessage="limit to"
-              />
-            }
-            name="checkboxRadioGroup"
-            value="limited"
-            checked={props.limit === GenerationLimit.LIMITED}
-            onClick={() => props.onChange(GenerationLimit.LIMITED, props.count)}
-          />
-          {props.limit === GenerationLimit.LIMITED && (
-            <Input
-              type="number"
-              min={0}
-              max={MAX_GENERATION_LIMIT_COUNT}
-              size="mini"
-              style={{width: '6em', marginLeft: '1.5em'}}
-              value={props.count}
-              onChange={(_e, {value}) => {
-                const n = parseGenerationCount(value);
-                if (n !== undefined) {
-                  props.onChange(GenerationLimit.LIMITED, n);
-                }
-              }}
+          <div style={{display: 'flex', alignItems: 'center'}}>
+            <Radio
+              value="limited"
+              label={
+                <FormattedMessage
+                  id="config.generations.LIMITED"
+                  defaultMessage="limit to"
+                />
+              }
             />
-          )}
-        </Form.Field>
-      </Item.Content>
-    </Item>
+            {props.limit === GenerationLimit.LIMITED && (
+              <input
+                type="number"
+                min={0}
+                max={MAX_GENERATION_LIMIT_COUNT}
+                style={NUMBER_INPUT_STYLE}
+                value={props.count}
+                onChange={(e) => {
+                  const n = parseGenerationCount(e.target.value);
+                  if (n !== undefined) {
+                    props.onChange(GenerationLimit.LIMITED, n);
+                  }
+                }}
+              />
+            )}
+          </div>
+        </Stack>
+      </Radio.Group>
+    </div>
   );
 }
 
 export function ConfigPanel(props: {
   gedcom: GedcomData;
   config: Config;
-  onChange: (config: Config) => void;
+  onChange: (patch: Partial<Config>) => void;
   /** Expands all the branches collapsed with the chart's [-] buttons. */
   onExpandAll?: () => void;
 }) {
   return (
-    <Form className="details">
-      <Item.Group>
+    <form className="details" onSubmit={(e) => e.preventDefault()}>
+      <Stack gap={14}>
         {SourceHead(props.gedcom)}
-        <Item>
-          <Item.Content>
-            <Header sub>
-              <FormattedMessage id="config.colors" defaultMessage="Colors" />
-            </Header>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage id="config.colors" defaultMessage="Colors" />
+          </Text>
+          <Radio.Group
+            value={
+              props.config.color === ChartColors.NO_COLOR
+                ? 'none'
+                : props.config.color === ChartColors.COLOR_BY_GENERATION
+                  ? 'generation'
+                  : 'gender'
+            }
+            onChange={(val) => {
+              const color =
+                val === 'none'
+                  ? ChartColors.NO_COLOR
+                  : val === 'generation'
+                    ? ChartColors.COLOR_BY_GENERATION
+                    : ChartColors.COLOR_BY_SEX;
+              props.onChange({color});
+            }}
+          >
+            <Stack gap={4}>
+              <Radio
+                value="none"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.colors.NO_COLOR"
                     defaultMessage="none"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="none"
-                checked={props.config.color === ChartColors.NO_COLOR}
-                onClick={() =>
-                  props.onChange({
-                    ...props.config,
-                    color: ChartColors.NO_COLOR,
-                  })
-                }
               />
-            </Form.Field>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+              <Radio
+                value="generation"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.colors.COLOR_BY_GENERATION"
                     defaultMessage="by generation"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="generation"
-                checked={props.config.color === ChartColors.COLOR_BY_GENERATION}
-                onClick={() =>
-                  props.onChange({
-                    ...props.config,
-                    color: ChartColors.COLOR_BY_GENERATION,
-                  })
-                }
               />
-            </Form.Field>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+              <Radio
+                value="gender"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.colors.COLOR_BY_SEX"
                     defaultMessage="by sex"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="gender"
-                checked={props.config.color === ChartColors.COLOR_BY_SEX}
-                onClick={() =>
-                  props.onChange({
-                    ...props.config,
-                    color: ChartColors.COLOR_BY_SEX,
-                  })
-                }
               />
-            </Form.Field>
-          </Item.Content>
-        </Item>
-        <Item>
-          <Item.Content>
-            <Header sub>
-              <FormattedMessage id="config.ids" defaultMessage="IDs" />
-            </Header>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage
+              id="config.colorTarget"
+              defaultMessage="Color style"
+            />
+          </Text>
+          <Radio.Group
+            value={props.config.colorTarget}
+            onChange={(val) => {
+              if (val === 'background' || val === 'frame' || val === 'name') {
+                props.onChange({colorTarget: val});
+              }
+            }}
+          >
+            <Stack gap={4}>
+              <Radio
+                value="background"
                 label={
                   <FormattedMessage
-                    tagName="label"
+                    id="config.colorTarget.background"
+                    defaultMessage="background"
+                  />
+                }
+              />
+              <Radio
+                value="frame"
+                label={
+                  <FormattedMessage
+                    id="config.colorTarget.frame"
+                    defaultMessage="frame"
+                  />
+                }
+              />
+              <Radio
+                value="name"
+                label={
+                  <FormattedMessage
+                    id="config.colorTarget.name"
+                    defaultMessage="name"
+                  />
+                }
+              />
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage id="config.font" defaultMessage="Font" />
+          </Text>
+          <select
+            aria-label="Font"
+            value={props.config.fontFamily}
+            style={{
+              width: '100%',
+              padding: '6px 10px',
+              fontSize: '13px',
+              lineHeight: 1.2,
+              color: 'rgba(0, 0, 0, 0.87)',
+              backgroundColor: '#fff',
+              border: '1px solid rgba(34, 36, 38, 0.15)',
+              borderRadius: 4,
+            }}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (isAllowedFont(next)) {
+                props.onChange({fontFamily: next});
+              }
+            }}
+          >
+            {ALLOWED_FONTS.map((font) => (
+              <option key={font} value={font}>
+                {font}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage id="config.ids" defaultMessage="IDs" />
+          </Text>
+          <Radio.Group
+            value={props.config.id === Ids.HIDE ? 'hide' : 'show'}
+            onChange={(val) =>
+              props.onChange({id: val === 'hide' ? Ids.HIDE : Ids.SHOW})
+            }
+          >
+            <Stack gap={4}>
+              <Radio
+                value="hide"
+                label={
+                  <FormattedMessage
                     id="config.ids.HIDE"
                     defaultMessage="hide"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="hide"
-                checked={props.config.id === Ids.HIDE}
-                onClick={() => props.onChange({...props.config, id: Ids.HIDE})}
               />
-            </Form.Field>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+              <Radio
+                value="show"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.ids.SHOW"
                     defaultMessage="show"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="show"
-                checked={props.config.id === Ids.SHOW}
-                onClick={() => props.onChange({...props.config, id: Ids.SHOW})}
               />
-            </Form.Field>
-          </Item.Content>
-        </Item>
-        <Item>
-          <Item.Content>
-            <Header sub>
-              <FormattedMessage id="config.sex" defaultMessage="Sex" />
-            </Header>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage id="config.sex" defaultMessage="Sex" />
+          </Text>
+          <Radio.Group
+            value={props.config.sex === Sex.HIDE ? 'hide' : 'show'}
+            onChange={(val) =>
+              props.onChange({sex: val === 'hide' ? Sex.HIDE : Sex.SHOW})
+            }
+          >
+            <Stack gap={4}>
+              <Radio
+                value="hide"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.sex.HIDE"
                     defaultMessage="hide"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="hide"
-                checked={props.config.sex === Sex.HIDE}
-                onClick={() => props.onChange({...props.config, sex: Sex.HIDE})}
               />
-            </Form.Field>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+              <Radio
+                value="show"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.sex.SHOW"
                     defaultMessage="show"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="show"
-                checked={props.config.sex === Sex.SHOW}
-                onClick={() => props.onChange({...props.config, sex: Sex.SHOW})}
               />
-            </Form.Field>
-          </Item.Content>
-        </Item>
-        <Item>
-          <Item.Content>
-            <Header sub>
-              <FormattedMessage id="config.places" defaultMessage="Places" />
-            </Header>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage id="config.places" defaultMessage="Places" />
+          </Text>
+          <Radio.Group
+            value={
+              props.config.place === PlaceDisplay.HIDE
+                ? 'hide'
+                : props.config.place === PlaceDisplay.SHORT
+                  ? 'short'
+                  : 'full'
+            }
+            onChange={(val) => {
+              const place =
+                val === 'hide'
+                  ? PlaceDisplay.HIDE
+                  : val === 'short'
+                    ? PlaceDisplay.SHORT
+                    : PlaceDisplay.FULL;
+              props.onChange({place});
+            }}
+          >
+            <Stack gap={4}>
+              <Radio
+                value="hide"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.places.HIDE"
                     defaultMessage="hide"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="hide"
-                checked={props.config.place === PlaceDisplay.HIDE}
-                onClick={() =>
-                  props.onChange({...props.config, place: PlaceDisplay.HIDE})
-                }
               />
-            </Form.Field>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
-                label={
-                  <FormattedMessage
-                    tagName="label"
-                    id="config.places.SHORT"
-                    defaultMessage="short"
-                  />
-                }
-                name="checkboxRadioGroup"
-                value="short"
-                checked={props.config.place === PlaceDisplay.SHORT}
-                onClick={() =>
-                  props.onChange({...props.config, place: PlaceDisplay.SHORT})
-                }
-              />
-              {props.config.place === PlaceDisplay.SHORT && (
-                <Input
-                  type="number"
-                  min={1}
-                  max={10}
-                  size="mini"
-                  style={{width: '6em', marginLeft: '1.5em'}}
-                  value={props.config.placeCount}
-                  onChange={(_e, {value}) => {
-                    const n = parseInt(value, 10);
-                    if (n >= 1) {
-                      props.onChange({...props.config, placeCount: n});
-                    }
-                  }}
+              <div style={{display: 'flex', alignItems: 'center'}}>
+                <Radio
+                  value="short"
+                  label={
+                    <FormattedMessage
+                      id="config.places.SHORT"
+                      defaultMessage="short"
+                    />
+                  }
                 />
-              )}
-            </Form.Field>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+                {props.config.place === PlaceDisplay.SHORT && (
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    style={NUMBER_INPUT_STYLE}
+                    value={props.config.placeCount}
+                    onChange={(e) => {
+                      const n = parseInt(e.target.value, 10);
+                      if (n >= 1) {
+                        props.onChange({placeCount: n});
+                      }
+                    }}
+                  />
+                )}
+              </div>
+              <Radio
+                value="full"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.places.FULL"
                     defaultMessage="full"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="full"
-                checked={props.config.place === PlaceDisplay.FULL}
-                onClick={() =>
-                  props.onChange({...props.config, place: PlaceDisplay.FULL})
-                }
               />
-            </Form.Field>
-          </Item.Content>
-        </Item>
-        <Item>
-          <Item.Content>
-            <Header sub>
-              <FormattedMessage
-                id="config.occupations"
-                defaultMessage="Occupations"
-              />
-            </Header>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage
+              id="config.occupations"
+              defaultMessage="Occupations"
+            />
+          </Text>
+          <Radio.Group
+            value={
+              props.config.occupations === Occupations.SHOW ? 'show' : 'hide'
+            }
+            onChange={(val) =>
+              props.onChange({
+                occupations:
+                  val === 'show' ? Occupations.SHOW : Occupations.HIDE,
+              })
+            }
+          >
+            <Stack gap={4}>
+              <Radio
+                value="hide"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.occupations.HIDE"
                     defaultMessage="hide"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="hide"
-                checked={props.config.occupations === Occupations.HIDE}
-                onClick={() =>
-                  props.onChange({
-                    ...props.config,
-                    occupations: Occupations.HIDE,
-                  })
-                }
               />
-            </Form.Field>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+              <Radio
+                value="show"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.occupations.SHOW"
                     defaultMessage="show"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="show"
-                checked={props.config.occupations === Occupations.SHOW}
-                onClick={() =>
-                  props.onChange({
-                    ...props.config,
-                    occupations: Occupations.SHOW,
-                  })
-                }
               />
-            </Form.Field>
-          </Item.Content>
-        </Item>
-        <Item>
-          <Item.Content>
-            <Header sub>
-              <FormattedMessage id="config.titles" defaultMessage="Titles" />
-            </Header>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage id="config.titles" defaultMessage="Titles" />
+          </Text>
+          <Radio.Group
+            value={props.config.titles === Titles.SHOW ? 'show' : 'hide'}
+            onChange={(val) =>
+              props.onChange({
+                titles: val === 'show' ? Titles.SHOW : Titles.HIDE,
+              })
+            }
+          >
+            <Stack gap={4}>
+              <Radio
+                value="hide"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.titles.HIDE"
                     defaultMessage="hide"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="hide"
-                checked={props.config.titles === Titles.HIDE}
-                onClick={() =>
-                  props.onChange({
-                    ...props.config,
-                    titles: Titles.HIDE,
-                  })
-                }
               />
-            </Form.Field>
-            <Form.Field className="no-margin">
-              <Checkbox
-                radio
+              <Radio
+                value="show"
                 label={
                   <FormattedMessage
-                    tagName="label"
                     id="config.titles.SHOW"
                     defaultMessage="show"
                   />
                 }
-                name="checkboxRadioGroup"
-                value="show"
-                checked={props.config.titles === Titles.SHOW}
-                onClick={() =>
-                  props.onChange({
-                    ...props.config,
-                    titles: Titles.SHOW,
-                  })
-                }
               />
-            </Form.Field>
-          </Item.Content>
-        </Item>
+            </Stack>
+          </Radio.Group>
+        </div>
+
         <GenerationLimitItem
           title={
             <FormattedMessage
@@ -629,9 +737,10 @@ export function ConfigPanel(props: {
           limit={props.config.generationsUp}
           count={props.config.generationsUpCount}
           onChange={(generationsUp, generationsUpCount) =>
-            props.onChange({...props.config, generationsUp, generationsUpCount})
+            props.onChange({generationsUp, generationsUpCount})
           }
         />
+
         <GenerationLimitItem
           title={
             <FormattedMessage
@@ -642,51 +751,39 @@ export function ConfigPanel(props: {
           limit={props.config.generationsDown}
           count={props.config.generationsDownCount}
           onChange={(generationsDown, generationsDownCount) =>
-            props.onChange({
-              ...props.config,
-              generationsDown,
-              generationsDownCount,
-            })
+            props.onChange({generationsDown, generationsDownCount})
           }
         />
-        <Item>
-          <Item.Content>
-            <Header sub>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage id="config.branches" defaultMessage="Branches" />
+          </Text>
+          <Tooltip
+            position="bottom-start"
+            multiline
+            w={240}
+            label={
               <FormattedMessage
-                id="config.branches"
-                defaultMessage="Branches"
+                id="config.expand_all.tooltip"
+                defaultMessage="Shows again all the branches hidden with the [-] buttons of the chart."
               />
-            </Header>
-            <Form.Field className="no-margin">
-              <Popup
-                position="bottom left"
-                content={
-                  <FormattedMessage
-                    id="config.expand_all.tooltip"
-                    defaultMessage="Shows again all the branches hidden with the [-] buttons of the chart."
-                  />
-                }
-                trigger={
-                  <Button
-                    basic
-                    size="small"
-                    disabled={!props.onExpandAll}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      props.onExpandAll?.();
-                    }}
-                  >
-                    <FormattedMessage
-                      id="config.expand_all"
-                      defaultMessage="Expand all branches"
-                    />
-                  </Button>
-                }
+            }
+          >
+            <Button
+              variant="default"
+              size="xs"
+              disabled={!props.onExpandAll}
+              onClick={() => props.onExpandAll?.()}
+            >
+              <FormattedMessage
+                id="config.expand_all"
+                defaultMessage="Expand all branches"
               />
-            </Form.Field>
-          </Item.Content>
-        </Item>
-      </Item.Group>
-    </Form>
+            </Button>
+          </Tooltip>
+        </div>
+      </Stack>
+    </form>
   );
 }

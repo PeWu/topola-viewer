@@ -1,11 +1,11 @@
-import {beforeEach, describe, expect, it} from '@jest/globals';
+import {beforeEach, describe, expect, it} from 'vitest';
 import {clearStoredGedcom, getStoredGedcom, storeGedcom} from './gedcom_store';
 
 describe('gedcom_store', () => {
   const images = new Map<string, string>();
 
   beforeEach(() => {
-    // Jest caches module instances, so module-level state persists across
+    // Vitest caches module instances, so module-level state persists across
     // tests. Reset explicitly to keep tests independent of execution order.
     clearStoredGedcom();
   });

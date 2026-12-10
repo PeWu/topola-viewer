@@ -1,11 +1,11 @@
-import {describe, expect, it} from '@jest/globals';
 import {Blob, Buffer} from 'buffer';
 import {zipSync} from 'fflate';
 import {readFileSync} from 'fs';
+import {describe, expect, it, vi} from 'vitest';
 import {loadFile} from './load_data';
 
 describe('loadFile', () => {
-  global.URL.createObjectURL = jest.fn();
+  global.URL.createObjectURL = vi.fn();
 
   it('loads GEDCOM file', async () => {
     const file = readFileSync('src/datasource/testdata/test.ged');

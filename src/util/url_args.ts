@@ -1,6 +1,5 @@
 import * as H from 'history';
 import type {ParsedQuery} from 'query-string';
-import {IndiInfo} from 'topola';
 import {ChartType} from '../chart/chart_types';
 import {DataSourceEnum} from '../datasource/data_source';
 import {EmbeddedSourceSpec} from '../datasource/embedded';
@@ -8,6 +7,7 @@ import {GoogleDriveSourceSpec} from '../datasource/google_drive';
 import {UploadSourceSpec, UrlSourceSpec} from '../datasource/load_data';
 import {WikiTreeSourceSpec} from '../datasource/wikitree';
 import {argsToConfig, Config} from '../sidepanel/config/config';
+import {IndiInfo} from './gedcom_util';
 
 export type DataSourceSpec =
   | UrlSourceSpec
@@ -106,7 +106,9 @@ export function getParamFromSearch(name: string, search: ParsedQuery) {
  * Retrieve arguments passed into the application through the URL and uploaded
  * data.
  */
-export function getArguments(location: H.Location): Arguments {
+export function getArguments(
+  location: Pick<H.Location, 'pathname' | 'search' | 'hash'>,
+): Arguments {
   const search = parseQuery(location.search);
   const getParam = (name: string) => getParamFromSearch(name, search);
 
@@ -115,6 +117,7 @@ export function getArguments(location: H.Location): Arguments {
     ['relatives', ChartType.Relatives],
     ['fancy', ChartType.Fancy],
     ['donatso', ChartType.Donatso],
+    ['transit', ChartType.Transit],
   ]);
 
   const hash = getParam('file');
@@ -207,7 +210,7 @@ export function getArguments(location: H.Location): Arguments {
  * with new values added or removed from the current URL.
  */
 export function getUrlForArgs(
-  location: H.Location,
+  location: Pick<H.Location, 'pathname' | 'search' | 'hash'>,
   newArgs: Record<string, string | (string | null)[] | null | undefined>,
 ): {pathname: string; search: string; hash: string} {
   const search = parseQuery(location.search);

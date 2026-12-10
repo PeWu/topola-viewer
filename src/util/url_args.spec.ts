@@ -1,11 +1,20 @@
-import {afterEach, beforeEach, describe, expect, it, jest} from '@jest/globals';
 import * as H from 'history';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from 'vitest';
 import {ChartType} from '../chart/chart_types';
 import {DataSourceEnum} from '../datasource/data_source';
 import {
   ChartColors,
   configToArgs,
   DEFALUT_CONFIG,
+  DEFAULT_FONT_FAMILY,
   GenerationLimit,
   Ids,
   Occupations,
@@ -23,14 +32,14 @@ import {
 describe('url_args', () => {
   const originalEnv = process.env;
   let documentMock: {
-    querySelector: jest.Mock;
+    querySelector: Mock;
   };
 
   beforeEach(() => {
     process.env = {...originalEnv};
     // Mock document globally
     documentMock = {
-      querySelector: jest.fn().mockReturnValue(null),
+      querySelector: vi.fn().mockReturnValue(null),
     };
     Object.defineProperty(global, 'document', {
       value: documentMock,
@@ -57,7 +66,7 @@ describe('url_args', () => {
 
     it('returns meta tag url if meta tag is present and valid', () => {
       const mockMeta = {
-        getAttribute: jest.fn().mockReturnValue('http://example.com/meta.ged'),
+        getAttribute: vi.fn().mockReturnValue('http://example.com/meta.ged'),
       };
       documentMock.querySelector.mockReturnValue(mockMeta);
 
@@ -70,7 +79,7 @@ describe('url_args', () => {
 
     it('ignores template placeholder in meta tag', () => {
       const mockMeta = {
-        getAttribute: jest.fn().mockReturnValue('{{ env "STATIC_URL" }}'),
+        getAttribute: vi.fn().mockReturnValue('{{ env "STATIC_URL" }}'),
       };
       documentMock.querySelector.mockReturnValue(mockMeta);
 
@@ -79,7 +88,7 @@ describe('url_args', () => {
 
     it('ignores __ placeholder in meta tag', () => {
       const mockMeta = {
-        getAttribute: jest.fn().mockReturnValue('__STATIC_URL_PLACEHOLDER__'),
+        getAttribute: vi.fn().mockReturnValue('__STATIC_URL_PLACEHOLDER__'),
       };
       documentMock.querySelector.mockReturnValue(mockMeta);
 
@@ -125,6 +134,8 @@ describe('url_args', () => {
       expect(args.showSidePanel).toBe(true); // default on desktop
       expect(args.config).toEqual({
         color: ChartColors.COLOR_BY_GENERATION,
+        colorTarget: 'background',
+        fontFamily: DEFAULT_FONT_FAMILY,
         id: Ids.SHOW,
         sex: Sex.SHOW,
         place: PlaceDisplay.FULL,
@@ -147,6 +158,9 @@ describe('url_args', () => {
       );
       expect(getArguments(createLocation('?view=donatso')).chartType).toBe(
         ChartType.Donatso,
+      );
+      expect(getArguments(createLocation('?view=transit')).chartType).toBe(
+        ChartType.Transit,
       );
       expect(getArguments(createLocation('?view=unknown')).chartType).toBe(
         ChartType.Hourglass,
@@ -254,7 +268,7 @@ describe('url_args', () => {
       // Mock window.matchMedia for desktop
       Object.defineProperty(global, 'window', {
         value: {
-          matchMedia: jest.fn().mockReturnValue({matches: false}),
+          matchMedia: vi.fn().mockReturnValue({matches: false}),
         },
         writable: true,
         configurable: true,
@@ -267,7 +281,7 @@ describe('url_args', () => {
       // Mock window.matchMedia for mobile
       Object.defineProperty(global, 'window', {
         value: {
-          matchMedia: jest.fn().mockReturnValue({matches: true}),
+          matchMedia: vi.fn().mockReturnValue({matches: true}),
         },
         writable: true,
         configurable: true,
@@ -289,10 +303,12 @@ describe('url_args', () => {
 
     it('parses config object from query parameters', () => {
       const args = getArguments(
-        createLocation('?c=s&i=h&s=h&p=s&pn=5&o=s&t=s'),
+        createLocation('?c=s&ct=f&ff=Lora&i=h&s=h&p=s&pn=5&o=s&t=s'),
       );
       expect(args.config).toEqual({
         color: ChartColors.COLOR_BY_SEX,
+        colorTarget: 'frame',
+        fontFamily: 'Lora',
         id: Ids.HIDE,
         sex: Sex.HIDE,
         place: PlaceDisplay.SHORT,
@@ -325,6 +341,28 @@ describe('url_args', () => {
       });
       // Removed from the URL.
       expect(configToArgs(args.config)).toMatchObject({gu: null, gd: null});
+    });
+
+    it('rejects non-allowlisted fontFamily and unknown colorTarget values', () => {
+      const args = getArguments(
+        createLocation(
+          '?ct=invalid&ff=EvilFont;background:url(javascript:alert(1))',
+        ),
+      );
+      expect(args.config.colorTarget).toBe('background');
+      expect(args.config.fontFamily).toBe(DEFAULT_FONT_FAMILY);
+
+      const serialized = configToArgs({
+        ...args.config,
+        colorTarget: 'name',
+        fontFamily: 'Open Sans',
+      });
+      expect(serialized.ct).toBe('n');
+      expect(serialized.ff).toBe('Open Sans');
+
+      const resetSerialized = configToArgs(args.config);
+      expect(resetSerialized.ct).toBeNull();
+      expect(resetSerialized.ff).toBeNull();
     });
   });
 

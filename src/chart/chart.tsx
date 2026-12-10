@@ -1,7 +1,6 @@
 import {useEffect, useMemo, useRef} from 'react';
 import {useIntl} from 'react-intl';
 import {PlaceDisplay} from '../sidepanel/config/config';
-import {filterByGenerations} from '../util/generation_filter';
 import {Media} from '../util/media';
 import {DEFAULT_PLACE_DISPLAY_COUNT, shortenPlace} from '../util/place_util';
 import {usePrevious} from '../util/previous-hook';
@@ -16,29 +15,13 @@ export function Chart(props: ChartProps) {
   const placeDisplay = props.placeDisplay ?? PlaceDisplay.FULL;
   const placeCount = props.placeCount ?? DEFAULT_PLACE_DISPLAY_COUNT;
 
-  // Only the individuals within the generation limits around the selected
-  // person are passed to the chart, which makes large trees faster to render.
-  const limitedData = useMemo(
-    () =>
-      filterByGenerations(props.data, props.selection.id, {
-        up: props.generationsUp,
-        down: props.generationsDown,
-      }),
-    [
-      props.data,
-      props.selection.id,
-      props.generationsUp,
-      props.generationsDown,
-    ],
-  );
-
   const processedData = useMemo(() => {
     if (placeDisplay === PlaceDisplay.FULL) {
-      return limitedData;
+      return props.data;
     }
     return {
-      ...limitedData,
-      indis: limitedData.indis.map((indi) => ({
+      ...props.data,
+      indis: props.data.indis.map((indi) => ({
         ...indi,
         birth: indi.birth
           ? {
@@ -53,7 +36,7 @@ export function Chart(props: ChartProps) {
             }
           : undefined,
       })),
-      fams: limitedData.fams.map((fam) => ({
+      fams: props.data.fams.map((fam) => ({
         ...fam,
         marriage: fam.marriage
           ? {
@@ -63,46 +46,52 @@ export function Chart(props: ChartProps) {
           : undefined,
       })),
     };
-  }, [limitedData, placeDisplay, placeCount]);
+  }, [props.data, placeDisplay, placeCount]);
+
+  useEffect(() => {
+    const wrapper = chartWrapper.current;
+    return () => {
+      wrapper.dispose();
+    };
+  }, []);
 
   useEffect(() => {
     const propsWithProcessedData: ChartProps = {...props, data: processedData};
     if (prevProps) {
       // Collapsed branches are kept when settings change, but not when
       // expanding all branches or loading another tree.
-      if (
-        props.expandAllRequest !== prevProps.expandAllRequest ||
-        props.data !== prevProps.data
-      ) {
+      const expandAllChanged =
+        props.expandAllRequest !== prevProps.expandAllRequest;
+      if (expandAllChanged || props.data !== prevProps.data) {
         chartWrapper.current.expandAll();
       }
       const initialRender =
-        props.chartType !== prevProps?.chartType ||
-        props.colors !== prevProps?.colors ||
-        props.hideIds !== prevProps?.hideIds ||
-        props.hideSex !== prevProps?.hideSex ||
-        props.occupations !== prevProps?.occupations ||
-        props.titles !== prevProps?.titles ||
-        props.placeDisplay !== prevProps?.placeDisplay ||
-        props.placeCount !== prevProps?.placeCount ||
-        props.generationsUp !== prevProps?.generationsUp ||
-        props.generationsDown !== prevProps?.generationsDown ||
-        // "Expand all branches": draw the chart again from scratch.
-        props.expandAllRequest !== prevProps?.expandAllRequest;
-      const resetPosition =
-        props.chartType !== prevProps?.chartType ||
-        props.expandAllRequest !== prevProps?.expandAllRequest ||
         props.data !== prevProps.data ||
-        props.generationsUp !== prevProps?.generationsUp ||
-        props.generationsDown !== prevProps?.generationsDown ||
-        // This does not work as the objects are always different instances.
-        //props.selection !== prevProps.selection;
-        // Therefore, compare id and generation instead.
+        props.chartType !== prevProps.chartType ||
+        props.colors !== prevProps.colors ||
+        props.colorTarget !== prevProps.colorTarget ||
+        props.fontFamily !== prevProps.fontFamily ||
+        props.hideIds !== prevProps.hideIds ||
+        props.hideSex !== prevProps.hideSex ||
+        props.occupations !== prevProps.occupations ||
+        props.titles !== prevProps.titles ||
+        props.placeDisplay !== prevProps.placeDisplay ||
+        props.placeCount !== prevProps.placeCount;
+      const limitsChanged =
+        props.generationsUp !== prevProps.generationsUp ||
+        props.generationsDown !== prevProps.generationsDown;
+      const resetPosition =
+        props.chartType !== prevProps.chartType ||
+        props.data !== prevProps.data ||
         props.selection.id !== prevProps.selection.id ||
-        props.selection.generation !== prevProps.selection.generation;
+        props.selection.generation !== prevProps.selection.generation ||
+        limitsChanged ||
+        expandAllChanged;
       chartWrapper.current.renderChart(propsWithProcessedData, intl, {
         initialRender,
         resetPosition,
+        limitsChanged,
+        expandAll: expandAllChanged,
       });
     } else {
       chartWrapper.current.renderChart(propsWithProcessedData, intl, {
@@ -110,10 +99,6 @@ export function Chart(props: ChartProps) {
         resetPosition: true,
       });
       // Clear the loading pill now that the chart SVG is in the DOM.
-      // This fires before the D3 fade-in animation completes (~400ms), which
-      // is intentional: the chart is visible and interactive at this point,
-      // and keeping the pill visible during the animation would create a
-      // confusing overlap.
       props.onFirstRender?.();
     }
   });

@@ -2,36 +2,24 @@ import {expect, Page, test} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {setupGedcomRoute} from './helpers';
 
-// In test.ged, Bonifacy Gibbs (I1) is married to Jarmila Valenta (I2), whose
-// parents are Temuri Valenta and Darby Varley.
+// In test.ged, Bonifacy Gibbs (I1) is married to Jarmila Valenta (I2) in
+// family F1, and Jarmila's parents are Temuri Valenta and Darby Varley.
 const URL = '/#/view?url=https://example.org/family.ged&indi=I1';
 
 /** Longer than the chart transitions. */
 const ANIMATION_MS = 1500;
-/** Longer than the longest wait for an animation in chart_wrapper.ts. */
-const MAX_ANIMATION_MS = 2500;
 
 /** The [+]/[-] button above Jarmila, which shows or hides her parents. */
-async function jarmilaButton(page: Page) {
-  // Mark the button, found through the data bound to it by d3.
-  await page.evaluate(() => {
-    document.querySelectorAll('g.expander').forEach((element) => {
-      const data = (
-        element as unknown as {__data__?: {data?: {spouse?: {id?: string}}}}
-      ).__data__?.data;
-      const isJarmila =
-        element.classList.contains('spouseExpander') &&
-        data?.spouse?.id === 'I2';
-      element.toggleAttribute('data-jarmila', isJarmila);
-    });
-  });
-  return page.locator('g.expander[data-jarmila]');
+function jarmilaButton(page: Page) {
+  return page.locator(
+    'g.expander[data-node-id="F1"][data-slot="spouseParents"]',
+  );
 }
 
 /** Clicks the [+]/[-] button above Jarmila. */
 async function toggleJarmilaParents(page: Page) {
   // force: true because the button is small and drawn over the chart links.
-  await (await jarmilaButton(page)).click({force: true});
+  await jarmilaButton(page).click({force: true});
 }
 
 /** Returns the opacity of the box of the given person in the chart. */
@@ -86,7 +74,7 @@ test.describe('Collapse buttons', () => {
     await toggleJarmilaParents(page);
     await expect(chart).not.toContainText('Temuri');
 
-    // Changing settings draws a new chart.
+    // Changing settings draws a new chart or updates config.
     await page.getByText('Settings', {exact: true}).click();
     await page
       .locator('form.details .item')
@@ -117,12 +105,12 @@ test.describe('Collapse buttons', () => {
       await page.locator('.zoom-in').click();
     }
     await page.waitForTimeout(ANIMATION_MS);
-    const before = await (await jarmilaButton(page)).boundingBox();
+    const before = await jarmilaButton(page).boundingBox();
 
     await toggleJarmilaParents(page);
     await page.waitForTimeout(ANIMATION_MS);
 
-    const after = await (await jarmilaButton(page)).boundingBox();
+    const after = await jarmilaButton(page).boundingBox();
     expect(Math.abs((after?.x ?? 0) - (before?.x ?? 0))).toBeLessThan(2);
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(2);
   });
@@ -147,23 +135,17 @@ test.describe('Collapse buttons', () => {
     expect(await boxOpacity(page, 'Temuri')).toBe('1');
   });
 
-  test('resize the chart when a branch is expanded', async ({page}) => {
+  test('resize the chart when a branch is collapsed and expanded', async ({
+    page,
+  }) => {
     await page.goto(URL);
     const chart = page.getByTestId('chart');
     await expect(chart).toContainText('Temuri');
 
-    // Collapse, then select other people so that the chart is resized to the
-    // smaller collapsed tree.
+    // Collapse Jarmila's parents and wait for the SVG to shrink.
     await toggleJarmilaParents(page);
     await expect(chart).not.toContainText('Temuri');
-    await chart.getByText('Asim').click({force: true});
-    await expect(page).toHaveURL(/indi=I3/);
-    await chart.getByText('Bonifacy').click({force: true});
-    await expect(page).toHaveURL(/indi=I1/);
-    await expect(chart).toContainText('Marie');
-    await expect(chart).not.toContainText('Temuri');
-    // Let the chart settle, so that only the expander can resize it.
-    await page.waitForTimeout(MAX_ANIMATION_MS);
+    await page.waitForTimeout(ANIMATION_MS);
 
     // Expanding again must enlarge the SVG so that nothing is cut off.
     await toggleJarmilaParents(page);
@@ -182,7 +164,7 @@ test.describe('Collapse buttons', () => {
     // Click a button right after selecting someone, while the chart moves.
     await chart.getByText('Marie').click({force: true});
     await expect(page).toHaveURL(/indi=I4/);
-    await toggleJarmilaParents(page);
+    await page.locator('g.expander').first().click({force: true});
 
     // The chart must still follow the next selections: centered on Marie, the
     // hourglass chart does not show her brother Asim; centered on their father

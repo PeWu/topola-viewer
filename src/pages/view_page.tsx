@@ -1,7 +1,6 @@
-import {useCallback, useMemo, useState} from 'react';
+import {Center, Loader} from '@mantine/core';
+import {useCallback, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {Loader, SidebarPushable, SidebarPusher} from 'semantic-ui-react';
-import {IndiInfo} from 'topola';
 import {Chart} from '../chart/chart';
 import {
   downloadPdf,
@@ -12,6 +11,7 @@ import {
 import {ChartType} from '../chart/chart_types';
 import {ErrorMessage, ErrorPopup} from '../components/error_display';
 import {ProgressPill} from '../components/progress_pill';
+import {V4Banner} from '../components/v4_banner';
 import {DataSourceEnum} from '../datasource/data_source';
 import {DonatsoChart} from '../donatso-chart';
 import {useGenealogyLoader} from '../hooks/use_genealogy_loader';
@@ -20,16 +20,10 @@ import {useUrlState} from '../hooks/use_url_state';
 import {useWebMcpBridge} from '../hooks/use_webmcp_bridge';
 import {GoogleAuthModal} from '../menu/google_auth_modal';
 import {TopBar} from '../menu/top_bar';
-import {
-  Config,
-  getGenerationsDown,
-  getGenerationsUp,
-  Ids,
-  Sex,
-} from '../sidepanel/config/config';
+import {getGenerationsDown, getGenerationsUp} from '../sidepanel/config/config';
 import {SidePanel} from '../sidepanel/side-panel';
 import {analyticsEvent} from '../util/analytics';
-import {idToIndiMap, TopolaData} from '../util/gedcom_util';
+import {IndiInfo} from '../util/gedcom_util';
 
 export enum AppState {
   INITIAL,
@@ -40,26 +34,9 @@ export enum AppState {
 }
 
 /**
- * Updates the chart data nodes with custom display parameters (such as hiding IDs or genders)
- * in place prior to rendering D3 canvas.
- */
-function updateChartWithConfig(config: Config, data: TopolaData | undefined) {
-  if (data === undefined) {
-    return;
-  }
-  const shouldHideIds = config.id === Ids.HIDE;
-  const shouldHideSex = config.sex === Sex.HIDE;
-  const indiMap = idToIndiMap(data.chartData);
-  indiMap.forEach((indi) => {
-    indi.hideId = shouldHideIds;
-    indi.hideSex = shouldHideSex;
-  });
-}
-
-/**
  * ViewPage is the page component that orchestrates the genealogy chart workspace.
  * It manages asynchronous data loading, configuration parameters derived from the URL,
- * chart rendering (both D3 and Donatso), side panel settings, and Google Drive auth workflows.
+ * chart rendering (both Topola 4 and Donatso), side panel settings, and Google Drive auth workflows.
  */
 export function ViewPage() {
   // Incremented to expand all the branches collapsed in the chart.
@@ -118,22 +95,18 @@ export function ViewPage() {
     onAuthSuccess: resetLoader,
   });
 
-  useMemo(() => {
-    updateChartWithConfig(config, data);
-  }, [config, data]);
-
   useWebMcpBridge(data, detailIndi, onSelection);
 
   function onPrint() {
     analyticsEvent('print');
-    printChart();
+    void printChart();
   }
 
   async function onDownloadPdf() {
     analyticsEvent('download_pdf');
     try {
       await downloadPdf();
-    } catch (e) {
+    } catch (_e) {
       displayErrorPopup(
         intl.formatMessage({
           id: 'error.failed_pdf',
@@ -149,7 +122,7 @@ export function ViewPage() {
     analyticsEvent('download_png');
     try {
       await downloadPng();
-    } catch (e) {
+    } catch (_e) {
       displayErrorPopup(
         intl.formatMessage({
           id: 'error.failed_png',
@@ -163,7 +136,7 @@ export function ViewPage() {
 
   function onDownloadSvg() {
     analyticsEvent('download_svg');
-    downloadSvg();
+    void downloadSvg();
   }
 
   function renderChart(selection: IndiInfo) {
@@ -189,6 +162,8 @@ export function ViewPage() {
         onDetailSelection={onDetailSelection}
         freezeAnimation={freezeAnimation}
         colors={config.color}
+        colorTarget={config.colorTarget}
+        fontFamily={config.fontFamily}
         hideIds={config.id}
         hideSex={config.sex}
         occupations={config.occupations}
@@ -219,9 +194,9 @@ export function ViewPage() {
               onDismiss={onDismissErrorPopup}
             />
             {state === AppState.LOADING_MORE ? (
-              <Loader active size="small" className="loading-more" />
+              <Loader size="sm" className="loading-more" />
             ) : null}
-            <SidebarPushable>
+            <div className="pushable">
               <SidePanel
                 data={data}
                 selectedIndiId={detailIndi || selection.id}
@@ -229,10 +204,15 @@ export function ViewPage() {
                 expanded={showSidePanel}
                 onToggle={onToggleSidePanel}
                 onConfigChange={onConfigChange}
-                onExpandAll={() => setExpandAllRequest((n) => n + 1)}
+                onExpandAll={
+                  chartType !== ChartType.Fancy &&
+                  chartType !== ChartType.Donatso
+                    ? () => setExpandAllRequest((n) => n + 1)
+                    : undefined
+                }
               />
-              <SidebarPusher>{renderChart(selection)}</SidebarPusher>
-            </SidebarPushable>
+              <div className="pusher">{renderChart(selection)}</div>
+            </div>
           </div>
         );
       }
@@ -242,7 +222,11 @@ export function ViewPage() {
 
       case AppState.INITIAL:
       case AppState.LOADING:
-        return <Loader active size="large" />;
+        return (
+          <Center style={{height: '100%'}}>
+            <Loader size="xl" />
+          </Center>
+        );
     }
   }
 
@@ -271,6 +255,7 @@ export function ViewPage() {
         onGoogleSignOut={onGoogleSignOut}
         onGoogleTokenAcquired={() => setHasGoogleToken(true)}
       />
+      <V4Banner standalone={standalone} />
       {renderMainArea()}
       {showAuthModal && failedFileId && (
         <GoogleAuthModal

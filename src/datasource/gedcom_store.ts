@@ -29,7 +29,7 @@ export function getStoredGedcom(
 
 /**
  * Resets store state to empty. Use in test beforeEach to prevent module-level
- * state from bleeding between test cases (Jest caches module instances).
+ * state from bleeding between test cases (Vitest caches module instances).
  */
 export function clearStoredGedcom(): void {
   currentHash = null;

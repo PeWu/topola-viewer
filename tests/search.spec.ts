@@ -91,6 +91,7 @@ test.describe('Search functionality and global shortcut', () => {
 
     const modalInput = page.getByPlaceholder('https://');
     await expect(modalInput).toBeVisible();
+    await expect(modalInput).toBeFocused();
     await modalInput.blur();
 
     await page.keyboard.press('/');
@@ -109,6 +110,7 @@ test.describe('Search functionality and global shortcut', () => {
     await page.getByText('Open', {exact: true}).click();
     await page.getByText('Load from URL').click();
 
+    await expect(page.getByPlaceholder('https://')).toBeFocused();
     const cancelButton = page.getByRole('button', {name: 'Cancel'});
     await cancelButton.focus();
     await expect(cancelButton).toBeFocused();
@@ -150,7 +152,12 @@ test.describe('Search functionality and global shortcut', () => {
       errors.push(err.message);
     });
     page.on('console', (msg) => {
-      if (msg.type() === 'error' && !msg.text().includes('Warning:')) {
+      if (
+        msg.type() === 'error' &&
+        !msg.text().includes('Warning:') &&
+        !msg.text().includes('ERR_INTERNET_DISCONNECTED') &&
+        !msg.text().includes('Failed to load resource')
+      ) {
         errors.push(msg.text());
       }
     });

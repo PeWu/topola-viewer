@@ -29,5 +29,6 @@ test.describe('Embedded mode', () => {
     const iframe = page.frameLocator('#topolaFrame');
 
     await expect(iframe.locator('#root')).toContainText('Bonifacy');
+    await expect(iframe.getByTestId('v4-banner')).toBeHidden();
   });
 });

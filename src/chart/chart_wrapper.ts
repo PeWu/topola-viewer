@@ -10,84 +10,133 @@ import {
   zoomTransform,
 } from 'd3-zoom';
 import {IntlShape} from 'react-intl';
-import {ChartHandle, ChartInfo, createChart} from 'topola';
-import {Occupations, Titles} from '../sidepanel/config/config';
 import {
-  chartColors,
-  ChartProps,
-  getChartType,
-  getRendererType,
-} from './chart_types';
+  ANIMATION_FADE_MS,
+  ANIMATION_MOVE_MS,
+  ChartConfig,
+  ClickInfo,
+  createChart,
+  LayoutNode,
+  LayoutResult,
+  Slot,
+  StyleScheme,
+  Chart as TopolaChart,
+  ViewState,
+} from 'topola/core';
+import {
+  createModelGraph,
+  ModelData,
+  ModelGraph,
+  PersonRecord,
+} from 'topola/model';
+import {
+  createDetailedNodePlugin,
+  createFancyConfig,
+  DEFAULT_FANCY_THEME,
+  FancyTheme,
+  generationScheme,
+  quayScheme,
+  sexScheme,
+} from 'topola/presets';
+import {TextBoxTheme} from 'topola/toolkit';
+import {PRIVATE_ID_PREFIX} from '../datasource/wikitree_api';
+import {
+  ChartColors,
+  DEFAULT_FONT_FAMILY,
+  ensureGoogleFontLoaded,
+  getFontFamilyStack,
+  Ids,
+  Occupations,
+  Sex,
+  Titles,
+} from '../sidepanel/config/config';
+import {ChartProps, ChartType} from './chart_types';
+import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 
 /** How much to zoom when using the +/- buttons. */
 const ZOOM_FACTOR = 1.3;
 
-/**
- * Longest time to wait for the end of an animation. topola only reports the
- * end of transitions that complete: when they are interrupted by another
- * render (e.g. after a click on a [+]/[-] expander), the end never comes.
- */
-const MAX_ANIMATION_MS = 2000;
-
-/** Parses an SVG `translate(x, y)` transform. Returns [0, 0] otherwise. */
-function parseTranslate(transform: string | null): [number, number] {
-  const match = /translate\(\s*([-\d.e]+)[\s,]+([-\d.e]+)\s*\)/.exec(
-    transform || '',
-  );
-  return match ? [Number(match[1]), Number(match[2])] : [0, 0];
-}
-
-/** Position of a chart node, as stored by d3 on its elements. */
-interface NodePosition {
-  id?: string;
-  x: number;
-  y: number;
-  data?: {
-    parentId?: string;
-    indiParentNodeId?: string;
-    spouseParentNodeId?: string;
-  };
-}
-
-/** Part of the chart shown again by a [+] button. */
-type RevealedBranch = 'indiParents' | 'spouseParents' | 'children';
+type ViewerChartTheme = TextBoxTheme & FancyTheme & TransitTheme;
 
 /**
- * Collapsed branches by node id, as used by topola's chart handle (see
- * SimpleChartHandle).
- */
-interface CollapsedSets {
-  collapsedIndi: Set<string>;
-  collapsedSpouse: Set<string>;
-  collapsedFamily: Set<string>;
-}
-
-/**
- * A node whose position on screen should be kept after the next render, given
- * by its position in the scrollable container.
+ * A node whose expander position on screen should be kept after the next
+ * layout, given by its position in the scrollable container.
  */
 interface ScrollAnchor {
   nodeId: string;
+  slot: Slot;
   x: number;
   y: number;
-  /** Set when the button expanded a branch. */
-  revealed?: RevealedBranch;
+  /** Set when the click expanded a branch. */
+  revealed?: Slot;
+}
+
+/** Converts a layout coordinate into the scrollable container's coordinates. */
+function toContainerPoint(
+  layout: LayoutResult,
+  offsetX: number,
+  offsetY: number,
+  scale: number,
+  x: number,
+  y: number,
+): [number, number] {
+  return [
+    offsetX + (layout.origin[0] + x) * scale,
+    offsetY + (layout.origin[1] + y) * scale,
+  ];
 }
 
 /** Returns the nodes of the branch shown again under or above a node. */
 function getRevealedNodes(
-  nodes: NodePosition[],
-  node: NodePosition,
-  revealed: RevealedBranch,
-): NodePosition[] {
-  if (revealed === 'children') {
-    return nodes.filter((other) => other.data?.parentId === node.id);
+  layout: LayoutResult,
+  nodeId: string,
+  revealed: Slot,
+): LayoutNode[] {
+  const revealedIds = new Set<string>();
+  for (const link of layout.links) {
+    if (link.kind !== 'parentChild') {
+      continue;
+    }
+    if (revealed === 'children') {
+      if (link.fromNodeId === nodeId && link.fromSlot === 'children') {
+        revealedIds.add(link.toNodeId);
+      }
+    } else if (link.toNodeId === nodeId && link.toSlot === revealed) {
+      revealedIds.add(link.fromNodeId);
+    }
   }
-  const parentId =
-    revealed === 'indiParents'
-      ? node.data?.indiParentNodeId
-      : node.data?.spouseParentNodeId;
-  return nodes.filter((other) => parentId && other.id === parentId);
+  return layout.nodes.filter((node) => revealedIds.has(node.id));
+}
+
+function transitLabels(intl: IntlShape): TransitLabels {
+  return {
+    title: intl.formatMessage({
+      id: 'transit.title',
+      defaultMessage: 'Family transit map',
+    }),
+    zone: (relativeGeneration) =>
+      intl.formatMessage(
+        {id: 'transit.zone', defaultMessage: 'Zone {zone}'},
+        {
+          zone:
+            relativeGeneration > 0
+              ? `+${relativeGeneration}`
+              : String(relativeGeneration).replace('-', '\u2212'),
+        },
+      ),
+    person: intl.formatMessage({
+      id: 'transit.person',
+      defaultMessage: 'Person',
+    }),
+    marriage: intl.formatMessage({
+      id: 'transit.marriage',
+      defaultMessage: 'Marriage',
+    }),
+    otherMarriage: intl.formatMessage({
+      id: 'transit.other_marriage',
+      defaultMessage: 'Another marriage of the same person',
+    }),
+  };
 }
 
 /**
@@ -143,7 +192,7 @@ function getScrollbarAwareSize(
 function calculateScaleExtent(
   parent: Element,
   scale: number,
-  chartInfo: ChartInfo,
+  layout: Pick<LayoutResult, 'size'>,
 ): [number, number] {
   const [availWidth, availHeight] = getScrollbarAwareSize(parent);
 
@@ -151,75 +200,71 @@ function calculateScaleExtent(
   const zoomOutFactor = min([
     1,
     scale,
-    availWidth / chartInfo.size[0],
-    availHeight / chartInfo.size[1],
+    availWidth / layout.size[0],
+    availHeight / layout.size[1],
   ])!;
 
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
   return [max([0.1, zoomOutFactor])!, 2];
 }
 
-/**
- * Returns the position, in the scrollable container, of the node containing
- * the given element of the chart's controls, as currently drawn.
- */
-function getScrollAnchor(element: Element): ScrollAnchor | undefined {
-  const controls = element.closest('g.controls');
-  if (!controls) {
-    return undefined;
+function buildSchemes(
+  colors: ChartColors | undefined,
+  graph: ModelGraph,
+): StyleScheme[] {
+  switch (colors) {
+    case ChartColors.NO_COLOR:
+      return [quayScheme(graph)];
+    case ChartColors.COLOR_BY_SEX:
+      return [sexScheme(graph), quayScheme(graph)];
+    case ChartColors.COLOR_BY_GENERATION:
+    default:
+      return [generationScheme(), quayScheme(graph)];
   }
-  const node = select<Element, NodePosition>(controls).datum();
-  if (!node?.id) {
-    return undefined;
-  }
-  // The transitions to the new layout have not started yet: the transforms
-  // still describe what is on the screen.
-  const [nodeX, nodeY] = parseTranslate(controls.getAttribute('transform'));
-  // topola draws the chart in a group moved by the chart's origin.
-  const [originX, originY] = parseTranslate(
-    select('#chart > g').attr('transform'),
-  );
-  const [offsetX, offsetY] = parseTranslate(
-    select('#chartSvg').attr('transform'),
-  );
-  const parent = select('#svgContainer').node() as Element;
-  const scale = zoomTransform(parent).k;
-  return {
-    nodeId: node.id,
-    x: offsetX + (originX + nodeX) * scale,
-    y: offsetY + (originY + nodeY) * scale,
-  };
 }
 
 export class ChartWrapper {
-  private chart?: ChartHandle;
-  /** Animation is in progress. */
-  private animating = false;
-  /** Rendering is required after the current animation finishes. */
-  private rerenderRequired = false;
+  private chart?: TopolaChart<ViewerChartTheme>;
   /** The d3 zoom behavior object. */
   private zoomBehavior?: ZoomBehavior<Element, unknown>;
-  /** Props that will be used for rerendering. */
-  private rerenderProps?: ChartProps;
-  private rerenderResetPosition?: boolean;
-  private rerenderRefresh?: boolean;
-  /** Last rendered props, used to refresh after an expander is clicked. */
-  private lastProps?: ChartProps;
-  private lastIntl?: IntlShape;
-  /** Incremented on each render, to ignore the end of older animations. */
-  private renderCount = 0;
-  /** Node to keep in place after the next refresh. */
+  private graph?: ModelGraph;
+  private lastData?: ModelData;
+  private lastChartType?: ChartType;
+  private lastStartIndi?: string;
+  private latestProps?: ChartProps;
+  private lastLayout?: LayoutResult;
+  private collapsed = new Set<`${string}:${Slot}`>();
+  /** Whether the next layout should scroll the start person into view. */
+  private resetPositionOnLayout = false;
+  /** Node to keep in place after the next expander layout. */
   private scrollAnchor?: ScrollAnchor;
+
   /**
-   * Collapsed branches. They are kept here, and given to each new chart
-   * handle, so that changing a setting, which creates a new chart, does not
-   * expand them all again.
+   * Keeps the viewport in step with the chart. The chart reports every layout
+   * here, also the ones it starts itself, e.g. when its font has loaded.
    */
-  private readonly collapsed: CollapsedSets = {
-    collapsedIndi: new Set<string>(),
-    collapsedSpouse: new Set<string>(),
-    collapsedFamily: new Set<string>(),
+  private readonly handleLayout = (
+    layout: LayoutResult,
+    info: {animated: boolean},
+  ) => {
+    this.lastLayout = layout;
+    const anchor = this.scrollAnchor;
+    this.scrollAnchor = undefined;
+    this.syncViewport(layout, {
+      animate: info.animated,
+      resetPosition: this.resetPositionOnLayout,
+      anchor,
+    });
+    this.resetPositionOnLayout = false;
   };
+
+  private viewState(props: ChartProps): ViewState {
+    return {
+      startIndi: props.selection.id,
+      baseGeneration: props.selection.generation,
+      collapsed: this.collapsed,
+    };
+  }
 
   zoom(factor: number) {
     const parent = select('#svgContainer') as Selection<
@@ -231,10 +276,324 @@ export class ChartWrapper {
     this.zoomBehavior?.scaleBy(parent, factor);
   }
 
+  dispose() {
+    this.chart?.dispose();
+    this.chart = undefined;
+  }
+
+  /** Expands all the collapsed branches, from the next render. */
+  expandAll() {
+    this.collapsed.clear();
+  }
+
+  private captureScrollAnchor(
+    nodeId: string,
+    slot: Slot,
+    expanding: boolean,
+  ): ScrollAnchor | undefined {
+    const layout = this.lastLayout;
+    const parent = select('#svgContainer').node() as Element | null;
+    if (!layout || !parent) {
+      return undefined;
+    }
+    const node = layout.nodes.find((n) => n.id === nodeId);
+    if (!node) {
+      return undefined;
+    }
+    const scale = zoomTransform(parent).k;
+    const offsetX =
+      max([0, (parent.clientWidth - layout.size[0] * scale) / 2]) ?? 0;
+    const offsetY =
+      max([0, (parent.clientHeight - layout.size[1] * scale) / 2]) ?? 0;
+    const anchorOffset = node.expanderAnchors[slot];
+    const [x, y] = toContainerPoint(
+      layout,
+      offsetX,
+      offsetY,
+      scale,
+      node.x + anchorOffset.x,
+      node.y + anchorOffset.y,
+    );
+    return {
+      nodeId,
+      slot,
+      x,
+      y,
+      revealed: expanding ? slot : undefined,
+    };
+  }
+
+  private handlePersonClick = (info: ClickInfo) => {
+    const props = this.latestProps;
+    if (!props) {
+      return;
+    }
+    const selection = {id: info.id, generation: info.generation};
+    if (info.modifiers.shiftKey) {
+      // Shift+click updates the details tab without changing the root selection in the chart.
+      props.onDetailSelection(selection);
+    } else {
+      props.onSelection(selection);
+    }
+  };
+
+  private handleExpanderClick = ({
+    nodeId,
+    slot,
+  }: {
+    nodeId: string;
+    slot: Slot;
+  }) => {
+    if (!this.chart || !this.latestProps) {
+      return;
+    }
+    const key: `${string}:${Slot}` = `${nodeId}:${slot}`;
+    const expanding = this.collapsed.has(key);
+    if (expanding) {
+      this.collapsed.delete(key);
+    } else {
+      this.collapsed.add(key);
+    }
+    this.scrollAnchor = this.captureScrollAnchor(nodeId, slot, expanding);
+    const shouldAnimate =
+      !this.latestProps.freezeAnimation &&
+      this.latestProps.chartType !== ChartType.Fancy;
+    this.chart.patchConfig({animate: shouldAnimate});
+    this.chart.update(this.viewState(this.latestProps));
+  };
+
+  /** In the transit map, clicking a marriage folds or unfolds its children. */
+  private handleFamilyClick = (info: ClickInfo) => {
+    this.handleExpanderClick({nodeId: info.nodeId, slot: 'children'});
+  };
+
+  private buildConfig(
+    props: ChartProps,
+    graph: ModelGraph,
+    intl: IntlShape,
+    animate: boolean,
+  ): ChartConfig<ViewerChartTheme> {
+    const locale = intl.locale;
+    const fontFamily = getFontFamilyStack(
+      props.fontFamily ?? DEFAULT_FONT_FAMILY,
+    );
+    const colorTarget = props.colorTarget ?? 'background';
+    const schemes = buildSchemes(props.colors, graph);
+
+    if (props.chartType === ChartType.Fancy) {
+      const fancy = createFancyConfig({
+        model: graph,
+        schemes,
+        animate: false,
+        expanders: false,
+        updateSvgSize: false,
+        maxDescendantGenerations: props.generationsDown,
+        theme: {
+          ...DEFAULT_FANCY_THEME,
+          fontFamily,
+          colorTarget,
+        },
+        onPersonClick: this.handlePersonClick,
+        onLayout: this.handleLayout,
+      });
+      return fancy as ChartConfig<ViewerChartTheme>;
+    }
+
+    const hideId = (person: PersonRecord) =>
+      props.hideIds === Ids.HIDE ||
+      Boolean(person.hideId) ||
+      person.id.startsWith(PRIVATE_ID_PREFIX);
+    const hideSex = props.hideSex === Sex.HIDE;
+
+    if (props.chartType === ChartType.Transit) {
+      const transit = createTransitConfig({
+        graph,
+        locale,
+        labels: transitLabels(intl),
+        schemes,
+        coloredLines: props.colors !== ChartColors.NO_COLOR,
+        fontFamily,
+        colorTarget,
+        hideId,
+        hideSex,
+        animate,
+        maxAncestorGenerations: props.generationsUp,
+        maxDescendantGenerations: props.generationsDown,
+        onPersonClick: this.handlePersonClick,
+        onFamilyClick: this.handleFamilyClick,
+        onExpanderClick: this.handleExpanderClick,
+        onLayout: this.handleLayout,
+      });
+      return transit as ChartConfig<ViewerChartTheme>;
+    }
+
+    const nodePlugin = createDetailedNodePlugin({
+      model: graph,
+      locale,
+      hideId,
+      hideSex,
+      showOccupations: props.occupations === Occupations.SHOW,
+      showTitles: props.titles === Titles.SHOW,
+    });
+
+    return {
+      graph,
+      chart:
+        props.chartType === ChartType.Relatives ? 'relatives' : 'hourglass',
+      direction: 'down',
+      maxAncestorGenerations: props.generationsUp,
+      maxDescendantGenerations: props.generationsDown,
+      expanders: true,
+      animate,
+      updateSvgSize: false,
+      nodePlugin,
+      schemes,
+      theme: {
+        fontFamily,
+        colorTarget,
+        generationSpacing: 34,
+      },
+      onPersonClick: this.handlePersonClick,
+      onExpanderClick: this.handleExpanderClick,
+      onLayout: this.handleLayout,
+    };
+  }
+
+  private syncViewport(
+    layout: LayoutResult,
+    options: {
+      animate: boolean;
+      resetPosition: boolean;
+      anchor?: ScrollAnchor;
+    },
+  ) {
+    const svg = select('#chartSvg');
+    const parent = select('#svgContainer').node() as Element | null;
+    if (!parent) {
+      return;
+    }
+    const scale = zoomTransform(parent).k;
+    const extent: [number, number] = calculateScaleExtent(
+      parent,
+      scale,
+      layout,
+    );
+
+    this.zoomBehavior = zoom()
+      .scaleExtent(extent)
+      .translateExtent([[0, 0], layout.size])
+      .on('zoom', (event) => zoomed(layout.size, event));
+
+    select(parent).on('scroll', scrolled).call(this.zoomBehavior);
+
+    const scrollTopTween = (scrollTop: number) => () => {
+      const i = interpolateNumber(parent.scrollTop, scrollTop);
+      return (t: number) => {
+        parent.scrollTop = i(t);
+      };
+    };
+    const scrollLeftTween = (scrollLeft: number) => () => {
+      const i = interpolateNumber(parent.scrollLeft, scrollLeft);
+      return (t: number) => {
+        parent.scrollLeft = i(t);
+      };
+    };
+
+    const dx = parent.clientWidth / 2 - layout.origin[0] * scale;
+    const dy = parent.clientHeight / 2 - layout.origin[1] * scale;
+    const offsetX =
+      max([0, (parent.clientWidth - layout.size[0] * scale) / 2]) ?? 0;
+    const offsetY =
+      max([0, (parent.clientHeight - layout.size[1] * scale) / 2]) ?? 0;
+
+    let targetScrollLeft: number | undefined;
+    let targetScrollTop: number | undefined;
+    if (options.resetPosition) {
+      targetScrollLeft = -dx;
+      targetScrollTop = -dy;
+    } else if (options.anchor) {
+      // After a click on a [+]/[-] button, keep the clicked node where it was
+      // on the screen, so that the branch appears or disappears around it.
+      const anchor = options.anchor;
+      const anchorNode = layout.nodes.find((node) => node.id === anchor.nodeId);
+      if (anchorNode) {
+        const anchorOffset = anchorNode.expanderAnchors[anchor.slot];
+        const [anchorX, anchorY] = toContainerPoint(
+          layout,
+          offsetX,
+          offsetY,
+          scale,
+          anchorNode.x + anchorOffset.x,
+          anchorNode.y + anchorOffset.y,
+        );
+        let scrollLeft = parent.scrollLeft + anchorX - anchor.x;
+        let scrollTop = parent.scrollTop + anchorY - anchor.y;
+
+        // In a wide chart, the branch shown again by a [+] button can be far
+        // from the button. If it would be out of view, center it.
+        const revealed = anchor.revealed
+          ? getRevealedNodes(layout, anchorNode.id, anchor.revealed)
+          : [];
+        if (revealed.length > 0) {
+          const [revealedX, revealedY] = toContainerPoint(
+            layout,
+            offsetX,
+            offsetY,
+            scale,
+            revealed.reduce((sum, node) => sum + node.x, 0) / revealed.length,
+            revealed.reduce((sum, node) => sum + node.y, 0) / revealed.length,
+          );
+          const margin = 100;
+          if (
+            revealedX < scrollLeft + margin ||
+            revealedX > scrollLeft + parent.clientWidth - margin
+          ) {
+            scrollLeft = revealedX - parent.clientWidth / 2;
+          }
+          if (
+            revealedY < scrollTop + margin ||
+            revealedY > scrollTop + parent.clientHeight - margin
+          ) {
+            scrollTop = revealedY - parent.clientHeight / 2;
+          }
+        }
+        targetScrollLeft = scrollLeft;
+        targetScrollTop = scrollTop;
+      }
+    }
+
+    // Interrupt any in-flight viewport transition so rapid clicks stay synchronized.
+    svg.interrupt();
+
+    if (options.animate) {
+      const svgTransition = svg
+        .transition()
+        .delay(ANIMATION_FADE_MS)
+        .duration(ANIMATION_MOVE_MS);
+      svgTransition
+        .attr('transform', `translate(${offsetX}, ${offsetY})`)
+        .attr('width', layout.size[0] * scale)
+        .attr('height', layout.size[1] * scale);
+      if (targetScrollLeft !== undefined && targetScrollTop !== undefined) {
+        svgTransition
+          .tween('scrollLeft', scrollLeftTween(targetScrollLeft))
+          .tween('scrollTop', scrollTopTween(targetScrollTop));
+      }
+    } else {
+      svg
+        .attr('transform', `translate(${offsetX}, ${offsetY})`)
+        .attr('width', layout.size[0] * scale)
+        .attr('height', layout.size[1] * scale);
+      if (targetScrollLeft !== undefined && targetScrollTop !== undefined) {
+        parent.scrollLeft = targetScrollLeft;
+        parent.scrollTop = targetScrollTop;
+      }
+    }
+  }
+
   /**
-   * Renders the chart or performs a transition animation to a new state.
-   * If indiInfo is not given, it means that it is the initial render and no
-   * animation is performed.
+   * Renders the chart or performs a transition animation to a new state,
+   * retaining a single Topola 4 `Chart` instance across config toggles.
    */
   renderChart(
     props: ChartProps,
@@ -242,301 +601,96 @@ export class ChartWrapper {
     args: {
       initialRender: boolean;
       resetPosition: boolean;
-      /** Rerender with the same props, e.g. after a branch was collapsed. */
-      refresh?: boolean;
+      limitsChanged?: boolean;
+      expandAll?: boolean;
     } = {
       initialRender: false,
       resetPosition: false,
     },
   ) {
-    this.lastProps = props;
-    this.lastIntl = intl;
+    this.latestProps = props;
 
     // Nothing changed — the SVG is already correct. Skip re-render.
-    // This prevents repeated full D3 layout passes (500ms+ each) that happen
-    // when React re-renders for unrelated state changes.
-    if (!args.initialRender && !args.resetPosition && !args.refresh) {
-      return;
-    }
-
-    // Wait for animation to finish if animation is in progress.
-    if (!args.initialRender && this.animating) {
-      this.rerenderRequired = true;
-      this.rerenderProps = props;
-      this.rerenderResetPosition =
-        args.resetPosition || !!this.rerenderResetPosition;
-      this.rerenderRefresh = args.refresh || !!this.rerenderRefresh;
+    if (
+      !args.initialRender &&
+      !args.resetPosition &&
+      !args.limitsChanged &&
+      !args.expandAll
+    ) {
       return;
     }
 
     // Freeze changing selection after initial rendering.
-    if (!args.initialRender && !args.refresh && props.freezeAnimation) {
+    if (
+      this.chart &&
+      !args.initialRender &&
+      !args.limitsChanged &&
+      !args.expandAll &&
+      props.freezeAnimation
+    ) {
       return;
     }
 
-    if (args.initialRender || !this.chart) {
-      (select('#chart').node() as HTMLElement).innerHTML = '';
-      this.chart = createChart({
-        json: props.data,
-        chartType: getChartType(props.chartType),
-        renderer: getRendererType(props.chartType),
-        svgSelector: '#chart',
-        indiCallback: (info) => {
-          // ths is called when an individual is selected in the chart
-          if (info.modifiers?.shiftKey) {
-            // If the shift key is pressed, we just update the details tab without changing the selection in the chart.
-            // This allows users to quickly view details of multiple individuals without losing their place in the chart.
-            props.onDetailSelection(info);
-          } else {
-            // If the shift key is not pressed, we update the selection in the chart as usual.
-            props.onSelection(info);
-          }
-        },
-        colors:
-          props.colors !== undefined
-            ? chartColors.get(props.colors)
-            : undefined,
-        animate: true,
-        updateSvgSize: false,
-        locale: intl.locale,
-        showOccupations: props.occupations === Occupations.SHOW,
-        showTitles: props.titles === Titles.SHOW,
-        expanders: true,
+    ensureGoogleFontLoaded(props.fontFamily ?? DEFAULT_FONT_FAMILY);
+
+    if (!this.graph || this.lastData !== props.data) {
+      this.graph = createModelGraph(props.data);
+      this.lastData = props.data;
+    }
+
+    if (
+      this.lastChartType !== props.chartType ||
+      this.lastStartIndi !== props.selection.id
+    ) {
+      this.collapsed.clear();
+      this.lastChartType = props.chartType;
+      this.lastStartIndi = props.selection.id;
+    }
+
+    const isFirstMount = !this.chart;
+    const shouldAnimate =
+      !isFirstMount &&
+      !args.initialRender &&
+      !props.freezeAnimation &&
+      props.chartType !== ChartType.Fancy;
+
+    // The viewport follows from handleLayout.
+    this.resetPositionOnLayout = args.resetPosition;
+    const viewState = this.viewState(props);
+    let chart = this.chart;
+    if (!chart) {
+      const containerNode = select('#chart').node() as HTMLElement | null;
+      if (containerNode) {
+        containerNode.innerHTML = '';
+      }
+      chart = createChart<ViewerChartTheme>({
+        svg: '#chart',
+        config: this.buildConfig(props, this.graph, intl, false),
       });
-      this.useCollapsedBranches();
-      // Handle clicks on the [+]/[-] expanders here, before topola does.
-      select('#chart').on(
-        'click.expanders',
-        (event: MouseEvent) => this.onExpanderClick(event),
-        {capture: true},
+      this.chart = chart;
+      chart.update(viewState);
+    } else if (args.initialRender) {
+      // A different look or different data: nothing of the old config stays.
+      chart.setConfig(
+        this.buildConfig(props, this.graph, intl, false),
+        viewState,
       );
+    } else if (args.limitsChanged) {
+      const limitPatch =
+        props.chartType === ChartType.Fancy
+          ? {maxDescendantGenerations: props.generationsDown}
+          : {
+              maxAncestorGenerations: props.generationsUp,
+              maxDescendantGenerations: props.generationsDown,
+            };
+      chart.patchConfig({...limitPatch, animate: shouldAnimate}, viewState);
     } else {
-      this.chart.setData(props.data);
-    }
-    const chartInfo = this.chart.render({
-      startIndi: props.selection.id,
-      baseGeneration: props.selection.generation,
-    });
-    const svg = select('#chartSvg');
-    const parent = select('#svgContainer').node() as Element;
-    const scale = zoomTransform(parent).k;
-    const extent: [number, number] = calculateScaleExtent(
-      parent,
-      scale,
-      chartInfo,
-    );
-
-    this.zoomBehavior = zoom()
-      .scaleExtent(extent)
-      .translateExtent([[0, 0], chartInfo.size])
-      .on('zoom', (event) => zoomed(chartInfo.size, event));
-
-    select(parent).on('scroll', scrolled).call(this.zoomBehavior);
-
-    const scrollTopTween = (scrollTop: number) => {
-      return () => {
-        const i = interpolateNumber(parent.scrollTop, scrollTop);
-        return (t: number) => {
-          parent.scrollTop = i(t);
-        };
-      };
-    };
-    const scrollLeftTween = (scrollLeft: number) => {
-      return () => {
-        const i = interpolateNumber(parent.scrollLeft, scrollLeft);
-        return (t: number) => {
-          parent.scrollLeft = i(t);
-        };
-      };
-    };
-
-    const dx = parent.clientWidth / 2 - chartInfo.origin[0] * scale;
-    const dy = parent.clientHeight / 2 - chartInfo.origin[1] * scale;
-    const offsetX = max([
-      0,
-      (parent.clientWidth - chartInfo.size[0] * scale) / 2,
-    ]);
-    const offsetY = max([
-      0,
-      (parent.clientHeight - chartInfo.size[1] * scale) / 2,
-    ]);
-    const svgTransition = svg.transition().delay(200).duration(500);
-    const transition = args.initialRender ? svg : svgTransition;
-    transition.attr('transform', `translate(${offsetX}, ${offsetY})`);
-    transition.attr('width', chartInfo.size[0] * scale);
-    transition.attr('height', chartInfo.size[1] * scale);
-    // After a click on a [+]/[-] button, keep the clicked node where it was on
-    // the screen, so that the branch appears or disappears around it.
-    const anchor = args.refresh ? this.scrollAnchor : undefined;
-    this.scrollAnchor = undefined;
-    const allNodes = anchor
-      ? select('#chart').selectAll<Element, NodePosition>('g.controls').data()
-      : [];
-    const anchorNode = anchor
-      ? allNodes.find((node) => node.id === anchor.nodeId)
-      : undefined;
-    if (anchor && anchorNode && !args.resetPosition) {
-      // Position of a chart point in the scrollable container.
-      const toContainer = (x: number, y: number) => [
-        (offsetX ?? 0) + (chartInfo.origin[0] + x) * scale,
-        (offsetY ?? 0) + (chartInfo.origin[1] + y) * scale,
-      ];
-      const [anchorX, anchorY] = toContainer(anchorNode.x, anchorNode.y);
-      let scrollLeft = parent.scrollLeft + anchorX - anchor.x;
-      let scrollTop = parent.scrollTop + anchorY - anchor.y;
-
-      // In a wide chart, the branch shown again by a [+] button can be far
-      // from the button. If it would be out of view, center it.
-      const revealed = anchor.revealed
-        ? getRevealedNodes(allNodes, anchorNode, anchor.revealed)
-        : [];
-      if (revealed.length) {
-        const [revealedX, revealedY] = toContainer(
-          revealed.reduce((sum, node) => sum + node.x, 0) / revealed.length,
-          revealed.reduce((sum, node) => sum + node.y, 0) / revealed.length,
-        );
-        const margin = 100;
-        if (
-          revealedX < scrollLeft + margin ||
-          revealedX > scrollLeft + parent.clientWidth - margin
-        ) {
-          scrollLeft = revealedX - parent.clientWidth / 2;
-        }
-        if (
-          revealedY < scrollTop + margin ||
-          revealedY > scrollTop + parent.clientHeight - margin
-        ) {
-          scrollTop = revealedY - parent.clientHeight / 2;
-        }
-      }
-      svgTransition
-        .tween('scrollLeft', scrollLeftTween(scrollLeft))
-        .tween('scrollTop', scrollTopTween(scrollTop));
-    }
-    if (args.resetPosition) {
-      if (args.initialRender) {
-        parent.scrollLeft = -dx;
-        parent.scrollTop = -dy;
-      } else {
-        svgTransition
-          .tween('scrollLeft', scrollLeftTween(-dx))
-          .tween('scrollTop', scrollTopTween(-dy));
-      }
+      chart.patchConfig({animate: shouldAnimate});
+      chart.update(viewState);
     }
 
-    // After the animation is finished, rerender the chart if required.
-    this.animating = true;
-    const renderId = ++this.renderCount;
-    Promise.race([
-      chartInfo.animationPromise,
-      new Promise<void>((resolve) => setTimeout(resolve, MAX_ANIMATION_MS)),
-    ]).then(() => {
-      if (renderId !== this.renderCount) {
-        // A newer render has started in the meantime.
-        return;
-      }
-      this.animating = false;
-      if (this.rerenderRequired) {
-        this.rerenderRequired = false;
-        // Use `this.rerenderProps` instead of the props in scope because
-        // the props may have been updated in the meantime.
-        if (this.rerenderProps) {
-          const resetPosition = !!this.rerenderResetPosition;
-          const refresh = !!this.rerenderRefresh;
-          this.rerenderResetPosition = false;
-          this.rerenderRefresh = false;
-          this.renderChart(this.rerenderProps, intl, {
-            initialRender: false,
-            resetPosition,
-            refresh,
-          });
-        } else {
-          console.error(
-            'Rerender required after animation, but rerenderProps was not set.',
-          );
-        }
-      }
-    });
-  }
-
-  /**
-   * Handles a click on a [+]/[-] expander.
-   *
-   * topola would toggle the branch and rerender the chart by itself, without
-   * updating the SVG size, zoom extent and scroll position managed here. A
-   * second render to update them would interrupt the fade-in of the boxes
-   * that appear, which would then stay invisible. Instead, the branch is
-   * toggled here and the chart is rendered once, as for any other change.
-   */
-  private onExpanderClick(event: MouseEvent) {
-    const expander = (event.target as Element | null)?.closest?.('.expander');
-    if (!expander || !this.usesCollapsedBranches()) {
-      // Not an expander, or a topola version that keeps its state elsewhere:
-      // let topola handle the click.
-      return;
-    }
-    const sets = this.collapsed;
-    event.stopPropagation();
-    const id = select<Element, NodePosition>(expander).datum()?.id;
-    if (!id) {
-      return;
-    }
-    const set = expander.classList.contains('familyExpander')
-      ? sets.collapsedFamily
-      : expander.classList.contains('spouseExpander')
-        ? sets.collapsedSpouse
-        : sets.collapsedIndi;
-    const expanding = set.has(id);
-    if (expanding) {
-      set.delete(id);
-    } else {
-      set.add(id);
-    }
-    const anchor = getScrollAnchor(expander);
-    if (anchor && expanding) {
-      anchor.revealed =
-        set === sets.collapsedFamily
-          ? 'children'
-          : set === sets.collapsedSpouse
-            ? 'spouseParents'
-            : 'indiParents';
-    }
-    this.scrollAnchor = anchor;
-    this.refresh();
-  }
-
-  /** Expands all the collapsed branches, from the next render. */
-  expandAll() {
-    this.collapsed.collapsedIndi.clear();
-    this.collapsed.collapsedSpouse.clear();
-    this.collapsed.collapsedFamily.clear();
-  }
-
-  /** Whether the current chart handle keeps the collapsed branches. */
-  private usesCollapsedBranches() {
-    const handle = this.chart as unknown as Partial<CollapsedSets> | undefined;
-    return !!(
-      handle?.collapsedIndi &&
-      handle.collapsedSpouse &&
-      handle.collapsedFamily
-    );
-  }
-
-  /** Makes the current chart handle use the collapsed branches kept here. */
-  private useCollapsedBranches() {
-    if (this.usesCollapsedBranches()) {
-      Object.assign(this.chart as object, this.collapsed);
-    }
-  }
-
-  /** Rerenders the chart with the last props, keeping the scroll position. */
-  private refresh() {
-    if (this.lastProps && this.lastIntl) {
-      this.renderChart(this.lastProps, this.lastIntl, {
-        initialRender: false,
-        resetPosition: false,
-        refresh: true,
-      });
+    if (props.chartType !== ChartType.Fancy) {
+      chart.patchConfig({animate: true});
     }
   }
 }

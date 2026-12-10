@@ -1,5 +1,6 @@
 import {useMemo} from 'react';
 import {useLocation} from 'react-router';
+import {V4Banner} from '../components/v4_banner';
 import {useGoogleDriveAuth} from '../hooks/use_google_drive_auth';
 import {Intro} from '../intro';
 import {TopBar} from '../menu/top_bar';
@@ -26,6 +27,7 @@ export function IntroPage() {
         onGoogleSignOut={onGoogleSignOut}
         onGoogleTokenAcquired={() => setHasGoogleToken(true)}
       />
+      <V4Banner standalone={standalone} />
       <Intro />
     </>
   );
