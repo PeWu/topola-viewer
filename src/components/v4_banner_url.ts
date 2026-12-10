@@ -1,9 +1,8 @@
 /**
  * Relative path from this v4 deployment to the v3 deployment.
- * Currently v4 is served under /v4/ and v3 at /; change this to 'v3/' once
- * v4 becomes the default at / and v3 moves to /v3/.
+ * v4 is served at / and v3 is bundled under /v3/.
  */
-export const V3_RELATIVE_PATH = '../';
+export const V3_RELATIVE_PATH = 'v3/';
 
 /**
  * Computes the URL to the v3 deployment while preserving the current hash

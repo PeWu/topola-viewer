@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10
+
+- Upgraded to Topola 4 with a refreshed user interface
+- Added settings to show occupations and titles, limit generations, and collapse
+  branches
+- Export PDF files as vectors and improved large-chart PDF/PNG exports
+- Fixed non-ASCII image file names in GEDZIP archives
+
 ## 2026-05-31
 
 - Add "Open from Google Drive"

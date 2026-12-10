@@ -23,7 +23,7 @@ test.describe('Intro page', () => {
     await expect(banner).toBeVisible();
     await expect(
       banner.getByRole('link', {name: /previous version \(v3\)/i}),
-    ).toHaveAttribute('href', /\/$/);
+    ).toHaveAttribute('href', /\/v3\/$/);
 
     await banner.getByRole('button', {name: 'Dismiss banner'}).click();
     await expect(banner).toBeHidden();
