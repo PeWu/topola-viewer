@@ -9,6 +9,7 @@ import {loadFile} from '../datasource/load_data';
 import {analyticsEvent} from '../util/analytics';
 import {fileFingerprint} from '../util/file_fingerprint';
 import {isImageFile} from '../util/gedcom_util';
+import {buildSearchWithPreservedLang} from '../util/locale';
 import {MenuType} from './menu_item';
 
 interface Props {
@@ -72,7 +73,7 @@ export function UploadMenu(props: Props) {
     navigate(
       {
         pathname: '/view',
-        search: queryString.stringify({file: hash}),
+        search: buildSearchWithPreservedLang(location.search, {file: hash}),
       },
       {replace},
     );

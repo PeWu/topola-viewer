@@ -1,10 +1,10 @@
-import queryString from 'query-string';
 import {useCallback, useState} from 'react';
-import {useNavigate} from 'react-router';
+import {useLocation, useNavigate} from 'react-router';
 import {
   clearGoogleDriveCache,
   googleDriveService,
 } from '../datasource/google_drive_service';
+import {buildSearchWithPreservedLang} from '../util/locale';
 
 /**
  * Custom React hook that encapsulates the Google Drive OAuth authorization state and flow.
@@ -22,6 +22,7 @@ export function useGoogleDriveAuth(options?: {
     () => !!googleDriveService.getAccessToken(),
   );
   const navigate = useNavigate();
+  const location = useLocation();
 
   /**
    * Performs Google Drive sign-out, clears active sessions, cleans up state,
@@ -34,8 +35,11 @@ export function useGoogleDriveAuth(options?: {
     if (options?.onSignOut) {
       options.onSignOut();
     }
-    navigate({pathname: '/'}, {replace: true});
-  }, [navigate, options]);
+    navigate(
+      {pathname: '/', search: buildSearchWithPreservedLang(location.search)},
+      {replace: true},
+    );
+  }, [location.search, navigate, options]);
 
   /**
    * Triggers the OAuth modal presentation for a failed file.
@@ -61,7 +65,7 @@ export function useGoogleDriveAuth(options?: {
         navigate(
           {
             pathname: '/view',
-            search: queryString.stringify({
+            search: buildSearchWithPreservedLang(location.search, {
               source: 'google-drive',
               fileId,
             }),
@@ -70,7 +74,7 @@ export function useGoogleDriveAuth(options?: {
         );
       }
     },
-    [failedFileId, navigate, options],
+    [failedFileId, location.search, navigate, options],
   );
 
   /**
@@ -78,8 +82,11 @@ export function useGoogleDriveAuth(options?: {
    */
   const onCancel = useCallback(() => {
     setShowAuthModal(false);
-    navigate({pathname: '/'}, {replace: true});
-  }, [navigate]);
+    navigate(
+      {pathname: '/', search: buildSearchWithPreservedLang(location.search)},
+      {replace: true},
+    );
+  }, [location.search, navigate]);
 
   return {
     showAuthModal,

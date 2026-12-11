@@ -28,6 +28,7 @@ import {
 import {AppState} from '../pages/view_page';
 import {getI18nMessage} from '../util/error_i18n';
 import {IndiInfo, TopolaData} from '../util/gedcom_util';
+import {buildSearchWithPreservedLang} from '../util/locale';
 import {DataSourceSpec, getArguments} from '../util/url_args';
 
 /**
@@ -221,7 +222,7 @@ export function useGenealogyLoader(options: {
           return;
         }
         setLoadingStatus(
-          `Rendering chart (${data.chartData.indis.length.toLocaleString()} people)…`,
+          `Rendering chart (${data.chartData.indis.length.toLocaleString(intl.locale)} people)…`,
         );
         setData(data);
         loadedSelectionRef.current = getSelection(data.chartData, newSelection);
@@ -301,7 +302,13 @@ export function useGenealogyLoader(options: {
 
     const args = getArguments(location);
     if (!args.sourceSpec) {
-      navigate({pathname: '/'}, {replace: true});
+      navigate(
+        {
+          pathname: '/',
+          search: buildSearchWithPreservedLang(location.search),
+        },
+        {replace: true},
+      );
       return;
     }
 

@@ -6,20 +6,13 @@ import {createTheme, MantineProvider} from '@mantine/core';
 import '@mantine/core/styles.css';
 import 'canvas-toBlob';
 import {detect} from 'detect-browser';
+import {useEffect} from 'react';
 import {createRoot} from 'react-dom/client';
 import {IntlProvider} from 'react-intl';
-import {HashRouter as Router} from 'react-router';
+import {HashRouter as Router, useLocation} from 'react-router';
 import {App} from './app';
 import './index.css';
-
-import messages_bg from './translations/bg.json';
-import messages_cs from './translations/cs.json';
-import messages_de from './translations/de.json';
-import messages_fr from './translations/fr.json';
-import messages_it from './translations/it.json';
-import messages_pl from './translations/pl.json';
-import messages_ru from './translations/ru.json';
-import messages_sv from './translations/sv.json';
+import {getMessagesForLanguage, resolveLanguage} from './util/locale';
 import {MediaContextProvider, mediaStyles} from './util/media';
 
 const theme = createTheme({
@@ -29,17 +22,25 @@ const theme = createTheme({
   },
 });
 
-const messages: {[language: string]: {[message_id: string]: string}} = {
-  bg: messages_bg,
-  cs: messages_cs,
-  de: messages_de,
-  fr: messages_fr,
-  it: messages_it,
-  pl: messages_pl,
-  ru: messages_ru,
-  sv: messages_sv,
-};
-const language = navigator.language && navigator.language.split(/[-_]/)[0];
+function LocalizedApp() {
+  const location = useLocation();
+  const language = resolveLanguage({
+    hashSearch: location.search,
+    windowSearch: typeof window !== 'undefined' ? window.location.search : '',
+    navigatorLanguage:
+      typeof navigator !== 'undefined' ? navigator.language : undefined,
+  });
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  return (
+    <IntlProvider locale={language} messages={getMessagesForLanguage(language)}>
+      <App />
+    </IntlProvider>
+  );
+}
 
 const browser = detect();
 
@@ -56,15 +57,13 @@ if (browser && browser.name === 'ie') {
   );
 } else {
   root.render(
-    <IntlProvider locale={language} messages={messages[language]}>
-      <MediaContextProvider>
-        <style>{mediaStyles}</style>
-        <MantineProvider theme={theme}>
-          <Router>
-            <App />
-          </Router>
-        </MantineProvider>
-      </MediaContextProvider>
-    </IntlProvider>,
+    <MediaContextProvider>
+      <style>{mediaStyles}</style>
+      <MantineProvider theme={theme}>
+        <Router>
+          <LocalizedApp />
+        </Router>
+      </MantineProvider>
+    </MediaContextProvider>,
   );
 }

@@ -11,6 +11,7 @@ import {
 } from './datasource/wikitree';
 import {IntroPage} from './pages/intro_page';
 import {ViewPage} from './pages/view_page';
+import {buildSearchWithPreservedLang} from './util/locale';
 import {getStaticUrl} from './util/url_args';
 
 const staticUrl = getStaticUrl();
@@ -33,6 +34,9 @@ export function App() {
 
     let redirectPath: string | null = null;
     const mergedParams = {...routerSearch, ...windowSearch};
+    if (routerSearch.lang !== undefined) {
+      mergedParams.lang = routerSearch.lang;
+    }
     let paramsModified = false;
 
     // 1. Handle Google Drive "Open with" action
@@ -88,24 +92,43 @@ export function App() {
   }
 
   const isViewPage = location.pathname === '/view';
+  const preservedLangSearch = buildSearchWithPreservedLang(location.search);
 
   if (isViewPage) {
     return (
       <Routes>
         <Route path="/view" element={<ViewPage />} />
-        <Route path="*" element={<Navigate to="/view" replace />} />
+        <Route
+          path="*"
+          element={
+            <Navigate
+              to={{pathname: '/view', search: location.search}}
+              replace
+            />
+          }
+        />
       </Routes>
     );
   }
 
   return staticUrl ? (
     <Routes>
-      <Route path="*" element={<Navigate to="/view" replace />} />
+      <Route
+        path="*"
+        element={
+          <Navigate to={{pathname: '/view', search: location.search}} replace />
+        }
+      />
     </Routes>
   ) : (
     <Routes>
       <Route path="/" element={<IntroPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route
+        path="*"
+        element={
+          <Navigate to={{pathname: '/', search: preservedLangSearch}} replace />
+        }
+      />
     </Routes>
   );
 }

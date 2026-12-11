@@ -11,6 +11,7 @@ export function Chart(props: ChartProps) {
   const chartWrapper = useRef(new ChartWrapper());
   const prevProps = usePrevious(props);
   const intl = useIntl();
+  const prevLocale = usePrevious(intl.locale);
 
   const placeDisplay = props.placeDisplay ?? PlaceDisplay.FULL;
   const placeCount = props.placeCount ?? DEFAULT_PLACE_DISPLAY_COUNT;
@@ -76,7 +77,8 @@ export function Chart(props: ChartProps) {
         props.occupations !== prevProps.occupations ||
         props.titles !== prevProps.titles ||
         props.placeDisplay !== prevProps.placeDisplay ||
-        props.placeCount !== prevProps.placeCount;
+        props.placeCount !== prevProps.placeCount ||
+        intl.locale !== prevLocale;
       const limitsChanged =
         props.generationsUp !== prevProps.generationsUp ||
         props.generationsDown !== prevProps.generationsDown;

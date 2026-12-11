@@ -1,10 +1,10 @@
 import {Button, Group, Modal, Stack, TextInput} from '@mantine/core';
 import {IconCloudDownload} from '@tabler/icons-react';
-import queryString from 'query-string';
 import {useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
-import {useNavigate} from 'react-router';
+import {useLocation, useNavigate} from 'react-router';
 import {analyticsEvent} from '../util/analytics';
+import {buildSearchWithPreservedLang} from '../util/locale';
 import {MenuItem, MenuType} from './menu_item';
 
 interface Props {
@@ -16,6 +16,7 @@ export function UrlMenu(props: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [url, setUrl] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     if (dialogOpen) {
@@ -30,7 +31,7 @@ export function UrlMenu(props: Props) {
       analyticsEvent('url_selected');
       navigate({
         pathname: '/view',
-        search: queryString.stringify({url}),
+        search: buildSearchWithPreservedLang(location.search, {url}),
       });
     }
   }
