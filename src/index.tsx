@@ -18,11 +18,17 @@ import './index.css';
 import messages_bg from './translations/bg.json';
 import messages_cs from './translations/cs.json';
 import messages_de from './translations/de.json';
+import messages_es from './translations/es.json';
+import messages_fi from './translations/fi.json';
 import messages_fr from './translations/fr.json';
+import messages_hu from './translations/hu.json';
 import messages_it from './translations/it.json';
+import messages_nl from './translations/nl.json';
 import messages_pl from './translations/pl.json';
+import messages_pt from './translations/pt.json';
 import messages_ru from './translations/ru.json';
 import messages_sv from './translations/sv.json';
+import messages_uk from './translations/uk.json';
 import {MediaContextProvider, mediaStyles} from './util/media';
 
 const theme = createTheme({
@@ -36,11 +42,17 @@ const messages: {[language: string]: {[message_id: string]: string}} = {
   bg: messages_bg,
   cs: messages_cs,
   de: messages_de,
+  es: messages_es,
+  fi: messages_fi,
   fr: messages_fr,
+  hu: messages_hu,
   it: messages_it,
+  nl: messages_nl,
   pl: messages_pl,
+  pt: messages_pt,
   ru: messages_ru,
   sv: messages_sv,
+  uk: messages_uk,
 };
 const language = navigator.language && navigator.language.split(/[-_]/)[0];
 
