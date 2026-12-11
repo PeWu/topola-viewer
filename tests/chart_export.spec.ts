@@ -43,16 +43,6 @@ test.describe('Chart export and Topola 4 lifecycle', () => {
   test.beforeEach(async ({page, context}) => {
     await setupHermeticEnvironment(context);
     await setupGedcomRoute(context);
-    // Block external Google Font stylesheet fetches during hermetic tests so
-    // switching to Lora stays offline and deterministic.
-    await context.route('**/*fonts.googleapis.com/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'text/css',
-        headers: {'Access-Control-Allow-Origin': '*'},
-        body: '',
-      }),
-    );
     await page.goto('/#/view?url=https://example.org/family.ged');
   });
 
@@ -112,6 +102,9 @@ test.describe('Chart export and Topola 4 lifecycle', () => {
     const svgText = await readFile(svgPath ?? '', 'utf8');
     expect(svgText).toContain('@font-face');
     expect(svgText).toContain('data:font/woff2;base64,');
+    expect(svgText).not.toContain('data:font/woff;base64,');
+    expect(svgText).not.toContain('fonts.googleapis.com');
+    expect(svgText).not.toContain('fonts.gstatic.com');
     expect(svgText).toContain('Montserrat');
 
     const widthMatch = /<svg[^>]*\bwidth="([0-9.]+)"/.exec(svgText);
@@ -124,6 +117,7 @@ test.describe('Chart export and Topola 4 lifecycle', () => {
     page,
   }) => {
     await expect(page.locator('#content')).toContainText('Bonifacy');
+    await page.evaluate(() => document.fonts.ready);
 
     const dims = await getChartDimensions(page);
 
@@ -223,19 +217,36 @@ test.describe('Chart export and Topola 4 lifecycle', () => {
       .getByText('frame')
       .click();
     await page.locator('select[aria-label="Font"]').selectOption('Lora');
-    await expect(page.locator('#topola-google-font-lora')).toBeAttached();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          let loaded = false;
+          document.fonts.forEach((face) => {
+            if (
+              face.family.replace(/^['"]|['"]$/g, '') === 'Lora' &&
+              face.status === 'loaded'
+            ) {
+              loaded = true;
+            }
+          });
+          return loaded;
+        }),
+      )
+      .toBe(true);
 
     const after = await page.evaluate(() => {
       const chartG = document.getElementById('chart');
       const rootScopeG = chartG?.querySelector('g[class^="topola-"]');
       const styleEl = chartG?.querySelector('style');
-      const loraLink = document.getElementById('topola-google-font-lora');
       return {
         url: window.location.hash,
         chartTransform: chartG?.getAttribute('transform') ?? '',
         scopeClass: rootScopeG?.getAttribute('class') ?? '',
         styleCss: styleEl?.textContent ?? '',
-        hasLoraLink: Boolean(loraLink),
+        hasExternalFontLinks:
+          document.querySelectorAll(
+            'link[href*="fonts.googleapis.com"], link[href*="fonts.gstatic.com"]',
+          ).length > 0,
       };
     });
 
@@ -245,9 +256,60 @@ test.describe('Chart export and Topola 4 lifecycle', () => {
     expect(after.url).toContain('c=s');
     expect(after.url).toContain('ct=f');
     expect(after.url).toContain('ff=Lora');
-    expect(after.hasLoraLink).toBe(true);
+    expect(after.hasExternalFontLinks).toBe(false);
     expect(after.styleCss).toContain('.male .frame { stroke: #1565c0; }');
     expect(after.styleCss).toContain('font-family: Lora, Georgia, serif;');
+  });
+
+  test('loads all selectable fonts locally with zero requests to Google Fonts and embeds selected font in SVG export', async ({
+    page,
+  }) => {
+    const googleFontRequests: string[] = [];
+    page.on('request', (req) => {
+      const url = req.url();
+      if (/fonts\.(googleapis|gstatic)\.com/i.test(url)) {
+        googleFontRequests.push(url);
+      }
+    });
+
+    await page.goto('/#/view?url=https://example.org/family.ged');
+    await expect(page.locator('#content')).toContainText('Bonifacy');
+    await page.getByText('Settings', {exact: true}).click();
+
+    const fontSelect = page.locator('select[aria-label="Font"]');
+    for (const font of [
+      'Roboto',
+      'Open Sans',
+      'Lato',
+      'Merriweather',
+      'Lora',
+    ]) {
+      await fontSelect.selectOption(font);
+      await expect
+        .poll(() =>
+          page.evaluate((expectedFont) => {
+            let loaded = false;
+            document.fonts.forEach((face) => {
+              if (
+                face.family.replace(/^['"]|['"]$/g, '') === expectedFont &&
+                face.status === 'loaded'
+              ) {
+                loaded = true;
+              }
+            });
+            return loaded;
+          }, font),
+        )
+        .toBe(true);
+    }
+
+    // Export SVG while Lora is active and confirm local woff2 is embedded.
+    const svgPath = await download(page, 'SVG file');
+    const svgText = await readFile(svgPath, 'utf8');
+    expect(svgText).toContain('Lora');
+    expect(svgText).toContain('data:font/woff2;base64,');
+    expect(svgText).not.toContain('data:font/woff;base64,');
+    expect(googleFontRequests).toEqual([]);
   });
 });
 

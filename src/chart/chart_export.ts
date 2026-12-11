@@ -3,6 +3,7 @@ import 'd3-transition';
 import {zoomTransform} from 'd3-zoom';
 import {saveAs} from 'file-saver';
 import type {jsPDF} from 'jspdf';
+import {waitForPendingChartFonts} from '../sidepanel/config/config';
 import dejaVuSymbolsUrl from './fonts/DejaVuSans-Symbols.ttf?url';
 import montserratBoldUrl from './fonts/Montserrat-Bold.ttf?url';
 import montserratItalicUrl from './fonts/Montserrat-Italic.ttf?url';
@@ -125,19 +126,105 @@ function extractRuleFontFamily(ruleCss: string): string | null {
     .toLowerCase();
 }
 
+function extractRuleUnicodeRange(ruleCss: string): string | null {
+  const match = /unicode-range\s*:\s*([^;}]+)/i.exec(ruleCss);
+  return match ? match[1].trim() : null;
+}
+
+/**
+ * Returns whether a CSS `unicode-range` descriptor (supporting single code
+ * points `U+131`, intervals `U+0100-02BA`, and wildcards `U+??` / `U+04??`)
+ * overlaps at least one code point in `codePoints`.
+ */
+export function unicodeRangeMatchesCodePoints(
+  unicodeRange: string,
+  codePoints: ReadonlySet<number>,
+): boolean {
+  const parts = unicodeRange
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length === 0) {
+    return true;
+  }
+  for (const part of parts) {
+    const match = /^u\+([0-9a-f?]+)(?:-([0-9a-f]+))?$/i.exec(part);
+    if (!match) {
+      return true;
+    }
+    const startToken = match[1];
+    const endToken = match[2];
+    let start: number;
+    let end: number;
+    if (startToken.includes('?')) {
+      if (endToken !== undefined) {
+        return true;
+      }
+      start = parseInt(startToken.replace(/\?/g, '0'), 16);
+      end = parseInt(startToken.replace(/\?/g, 'f'), 16);
+    } else if (endToken !== undefined) {
+      start = parseInt(startToken, 16);
+      end = parseInt(endToken, 16);
+    } else {
+      start = parseInt(startToken, 16);
+      end = start;
+    }
+    if (Number.isNaN(start) || Number.isNaN(end)) {
+      return true;
+    }
+    for (const cp of codePoints) {
+      if (cp >= start && cp <= end) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Strips legacy `.woff` fallback sources from a `@font-face` rule when a
+ * `.woff2` source is already present, avoiding duplicate font embedding.
+ */
+export function stripLegacyWoffFallback(ruleCss: string): string {
+  if (!/\.woff2(?:[?#"' )]|$)|format\(\s*["']?woff2/i.test(ruleCss)) {
+    return ruleCss;
+  }
+  return ruleCss.replace(
+    /,\s*url\(\s*(?:"[^"]+"|'[^']+'|[^)\s]+)\s*\)\s*format\(\s*["']woff["']\s*\)/gi,
+    '',
+  );
+}
+
+function collectSvgCodePoints(svg: Element): Set<number> {
+  const codePoints = new Set<number>();
+  svg.querySelectorAll('text').forEach((textEl) => {
+    const content = textEl.textContent ?? '';
+    for (const ch of content) {
+      const cp = ch.codePointAt(0);
+      if (cp !== undefined) {
+        codePoints.add(cp);
+      }
+    }
+  });
+  return codePoints;
+}
+
 /**
  * Inspects active `@font-face` rules in `document.styleSheets` matching the
- * chart's font stack, fetches `.woff2` font files, and embeds them as
- * `data:font/woff2;base64,...` rules inside the SVG's `<style>` element so
- * standalone `.svg` files and `<img src="blob:...svg">` PNG exports preserve
- * exact web font metrics.
+ * chart's font stack and used Unicode ranges, fetches `.woff2` font files, and
+ * embeds them as `data:font/woff2;base64,...` rules inside the SVG's `<style>`
+ * element so standalone `.svg` files and `<img src="blob:...svg">` PNG exports
+ * preserve exact web font metrics.
  */
 export async function inlineFonts(svg: Element): Promise<void> {
+  await waitForPendingChartFonts();
+
   const styleElements = Array.from(svg.querySelectorAll('style'));
   const svgStyleText = styleElements
     .map((el) => el.textContent ?? '')
     .join('\n')
     .toLowerCase();
+  const codePoints = collectSvgCodePoints(svg);
 
   const rules = await collectDocumentFontFaceRules();
   if (rules.length === 0) {
@@ -152,7 +239,19 @@ export async function inlineFonts(svg: Element): Promise<void> {
     if (!family) {
       return false;
     }
-    return !svgStyleText || svgStyleText.includes(family);
+    if (svgStyleText && !svgStyleText.includes(family)) {
+      return false;
+    }
+    if (codePoints.size > 0) {
+      const unicodeRange = extractRuleUnicodeRange(r.cssText);
+      if (
+        unicodeRange &&
+        !unicodeRangeMatchesCodePoints(unicodeRange, codePoints)
+      ) {
+        return false;
+      }
+    }
+    return true;
   });
 
   if (matchingRules.length === 0) {
@@ -161,10 +260,11 @@ export async function inlineFonts(svg: Element): Promise<void> {
 
   const inlinedBlocks = await Promise.all(
     matchingRules.map(async ({cssText, baseUrl}) => {
+      const cleanedCss = stripLegacyWoffFallback(cssText);
       const urlRegex = /url\(\s*(?:"([^"]+)"|'([^']+)'|([^)\s]+))\s*\)/gi;
       const replacements = new Map<string, string>();
       let match: RegExpExecArray | null;
-      while ((match = urlRegex.exec(cssText)) !== null) {
+      while ((match = urlRegex.exec(cleanedCss)) !== null) {
         const fullMatch = match[0];
         const rawUrl = match[1] ?? match[2] ?? match[3] ?? '';
         if (!rawUrl || /^data:/i.test(rawUrl)) {
@@ -180,10 +280,10 @@ export async function inlineFonts(svg: Element): Promise<void> {
           // Leave malformed URL unchanged.
         }
       }
-      if (replacements.size === 0 && !/url\(\s*["']?data:/i.test(cssText)) {
+      if (replacements.size === 0 && !/url\(\s*["']?data:/i.test(cleanedCss)) {
         return null;
       }
-      let updated = cssText;
+      let updated = cleanedCss;
       replacements.forEach((replacement, original) => {
         updated = updated.split(original).join(replacement);
       });
