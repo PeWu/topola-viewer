@@ -17,7 +17,9 @@ import {Link, useLocation, useNavigate} from 'react-router';
 import {ModelData} from 'topola/model';
 import {isGoogleDriveConfigured} from '../datasource/google_drive_service';
 import {IndiInfo} from '../util/gedcom_util';
+import {buildSearchWithPreservedLang} from '../util/locale';
 import {Media} from '../util/media';
+import {getUrlForArgs} from '../util/url_args';
 import {isOnWikitreeDomain} from '../util/wikitree_util';
 import {GoogleDriveMenu} from './google_drive_menu';
 import {MenuItem, MenuType} from './menu_item';
@@ -75,12 +77,15 @@ export function TopBar(props: Props) {
       onSelection: props.eventHandlers?.onSelection,
     });
 
+  const homeLink = {
+    pathname: '/',
+    search: buildSearchWithPreservedLang(location.search),
+  };
+
   function changeView(view: string) {
     const search = queryString.parse(location.search);
     if (search.view !== view) {
-      search.view = view;
-      location.search = queryString.stringify(search);
-      navigate(location);
+      navigate(getUrlForArgs(location, {view}));
     }
   }
 
@@ -418,7 +423,7 @@ export function TopBar(props: Props) {
           </Menu.Dropdown>
         </Menu>
         <div className="topbar--title">
-          {props.standalone ? <Link to="/">{title()}</Link> : title()}
+          {props.standalone ? <Link to={homeLink}>{title()}</Link> : title()}
         </div>
         {props.showingChart && props.data && (
           <SearchBar
@@ -437,7 +442,7 @@ export function TopBar(props: Props) {
     return (
       <>
         {props.standalone ? (
-          <Link to="/" style={{textDecoration: 'none'}}>
+          <Link to={homeLink} style={{textDecoration: 'none'}}>
             {title()}
           </Link>
         ) : null}

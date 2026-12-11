@@ -5,6 +5,7 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import {useLocation, useNavigate} from 'react-router';
 import {getLoggedInUserName, navigateToLoginPage} from 'wikitree-js';
 import {analyticsEvent} from '../util/analytics';
+import {buildSearchWithPreservedLang} from '../util/locale';
 import {WIKITREE_TOPOLA_URL} from '../util/wikitree_util';
 import {MenuItem, MenuType} from './menu_item';
 import wikitreeLogo from './wikitree.png';
@@ -37,10 +38,10 @@ export function WikiTreeMenu(props: Props) {
     analyticsEvent('wikitree_id_selected');
     const search = queryString.parse(location.search);
     const standalone =
-      search.standalone !== undefined ? search.standalone : true;
+      typeof search.standalone === 'string' ? search.standalone : true;
     navigate({
       pathname: '/view',
-      search: queryString.stringify({
+      search: buildSearchWithPreservedLang(location.search, {
         indi: wikiTreeId,
         source: 'wikitree',
         standalone,

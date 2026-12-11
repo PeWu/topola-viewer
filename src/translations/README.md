@@ -28,4 +28,4 @@ JSON object with translation keys and their corresponding localized strings.
 These files are loaded by the internationalization (i18n) framework used in the
 project to display the UI in the user's preferred language. English strings are
 used as defaults directly in the source code. The translation json files are
-loaded in [../index.tsx](src/index.tsx).
+loaded in [../util/locale.ts](../util/locale.ts).

@@ -1,11 +1,11 @@
 import {IconBrandGoogleDrive} from '@tabler/icons-react';
-import queryString from 'query-string';
 import {FormattedMessage} from 'react-intl';
-import {useNavigate} from 'react-router';
+import {useLocation, useNavigate} from 'react-router';
 import {
   googleDriveService,
   isGoogleDriveConfigured,
 } from '../datasource/google_drive_service';
+import {buildSearchWithPreservedLang} from '../util/locale';
 import {MenuItem, MenuType} from './menu_item';
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
  */
 export function GoogleDriveMenu(props: Props) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Do not render the menu item if Google Drive API credentials are not configured.
   if (!isGoogleDriveConfigured()) {
@@ -36,7 +37,7 @@ export function GoogleDriveMenu(props: Props) {
       await googleDriveService.showPicker((fileId) => {
         navigate({
           pathname: '/view',
-          search: queryString.stringify({
+          search: buildSearchWithPreservedLang(location.search, {
             source: 'google-drive',
             fileId,
           }),

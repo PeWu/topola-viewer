@@ -1,17 +1,23 @@
 import {Card, Image, Title} from '@mantine/core';
-import queryString from 'query-string';
 import {useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
-import {Link} from 'react-router';
+import {Link, useLocation} from 'react-router';
 import {getChangelog, updateSeenVersion} from './changelog';
 import logo from './topola.jpg';
+import {buildSearchWithPreservedLang} from './util/locale';
 import {Media} from './util/media';
 import {isOnWikitreeDomain, WIKITREE_TOPOLA_URL} from './util/wikitree_util';
 
 /** Link that loads a view. */
 function ViewLink(props: {params: {[key: string]: string}; text: string}) {
+  const location = useLocation();
   return (
-    <Link to={{pathname: '/view', search: queryString.stringify(props.params)}}>
+    <Link
+      to={{
+        pathname: '/view',
+        search: buildSearchWithPreservedLang(location.search, props.params),
+      }}
+    >
       {props.text}
     </Link>
   );
