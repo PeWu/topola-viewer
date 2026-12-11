@@ -32,15 +32,23 @@ test.describe('Language URL parameter (lang)', () => {
     await expect(page.locator('#content')).toContainText('18. Juni 1970');
   });
 
-  test('handles full locale tags (de-DE, nl_NL fallback)', async ({page}) => {
+  test('handles full locale tags (de-DE, nl_NL, and unsupported fallback)', async ({
+    page,
+  }) => {
     await page.goto('/#/view?url=https://example.org/family.ged&lang=de-DE');
     await page.locator('#chart .person-region').first().waitFor();
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     await expect(page.getByRole('button', {name: 'Drucken'})).toBeVisible();
 
-    // Unsupported locale tag with underscore falls back to English.
+    // Underscore-separated tag for a supported language (Dutch).
     await page.goto('/#/view?url=https://example.org/family.ged&lang=nl_NL');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
+    await expect(page.getByRole('button', {name: 'Afdrukken'})).toBeVisible();
+    await expect(page.locator('#content')).toContainText('Geboorte');
+
+    // Unsupported locale tag with underscore falls back to English.
+    await page.goto('/#/view?url=https://example.org/family.ged&lang=ja_JP');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.getByRole('button', {name: 'Print'})).toBeVisible();
     await expect(page.locator('#content')).toContainText('Birth');

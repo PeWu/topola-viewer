@@ -315,8 +315,8 @@ Override the UI and date formatting language via the `lang` query parameter in
 either the hash route (e.g. `#/view?url=...&lang=pl`) or the top-level URL (e.g.
 `/?lang=pl#/view?url=...`).
 
-Supported language codes: `bg`, `cs`, `de`, `en`, `fr`, `it`, `pl`, `ru`, `sv`.
-Full locale tags (such as `de-DE`, `en-GB`, or `pl_PL`) are also accepted and
-matched by their primary language subtag. When `lang` is omitted, the browser's
-language (`navigator.language`) is used; unsupported languages fall back to
-English (`en`).
+Supported language codes: `bg`, `cs`, `de`, `en`, `es`, `fi`, `fr`, `hu`, `it`,
+`nl`, `pl`, `pt`, `ru`, `sv`, `uk`. Full locale tags (such as `de-DE`, `en-GB`,
+or `nl_NL`) are also accepted and matched by their primary language subtag. When
+`lang` is omitted, the browser's language (`navigator.language`) is used;
+unsupported languages fall back to English (`en`).

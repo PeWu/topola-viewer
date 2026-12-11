@@ -106,7 +106,7 @@ describe('locale', () => {
           hashSearch: '?lang=nl_NL',
           navigatorLanguage: 'en-US',
         }),
-      ).toBe('en');
+      ).toBe('nl');
       expect(
         resolveLanguage({
           hashSearch: '?lang=en-GB',
@@ -124,7 +124,7 @@ describe('locale', () => {
     it('defaults to English for unsupported lang override even when navigatorLanguage is supported', () => {
       expect(
         resolveLanguage({
-          hashSearch: '?lang=nl_NL',
+          hashSearch: '?lang=ja_JP',
           navigatorLanguage: 'pl-PL',
         }),
       ).toBe('en');
@@ -139,7 +139,7 @@ describe('locale', () => {
     it('defaults to English when navigatorLanguage is unsupported or missing', () => {
       expect(
         resolveLanguage({
-          navigatorLanguage: 'nl_NL',
+          navigatorLanguage: 'ja_JP',
         }),
       ).toBe(DEFAULT_LANGUAGE);
       expect(resolveLanguage({})).toBe(DEFAULT_LANGUAGE);
