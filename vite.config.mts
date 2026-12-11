@@ -22,6 +22,21 @@ export default defineConfig({
   plugins: [
     react(),
     {
+      name: 'strip-fontsource-woff',
+      enforce: 'pre' as const,
+      transform(code: string, id: string) {
+        const cleanId = id.split('?', 1)[0].replace(/\\/g, '/');
+        if (!cleanId.includes('/@fontsource/') || !cleanId.endsWith('.css')) {
+          return null;
+        }
+        const stripped = code.replace(
+          /,\s*url\([^)]+\.woff\)\s*format\(['"]woff['"]\)/g,
+          '',
+        );
+        return stripped === code ? null : {code: stripped, map: null};
+      },
+    },
+    {
       name: 'transform-index-plugin',
       transformIndexHtml(html: string) {
         // Remove Google Analytics code if VITE_GOOGLE_ANALYTICS is set to 'false'
@@ -31,6 +46,14 @@ export default defineConfig({
       },
     },
   ],
+  build: {
+    assetsInlineLimit(filePath: string) {
+      if (/\.(woff2?|ttf)$/i.test(filePath)) {
+        return false;
+      }
+      return undefined;
+    },
+  },
   resolve: {
     tsconfigPaths: true,
     alias: [

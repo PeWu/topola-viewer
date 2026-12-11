@@ -41,9 +41,10 @@ import {
 import {TextBoxTheme} from 'topola/toolkit';
 import {PRIVATE_ID_PREFIX} from '../datasource/wikitree_api';
 import {
+  AllowedFont,
   ChartColors,
   DEFAULT_FONT_FAMILY,
-  ensureGoogleFontLoaded,
+  ensureChartFontLoaded,
   getFontFamilyStack,
   Ids,
   Occupations,
@@ -57,6 +58,18 @@ import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 const ZOOM_FACTOR = 1.3;
 
 type ViewerChartTheme = TextBoxTheme & FancyTheme & TransitTheme;
+
+/** Returns whether the regular and bold faces of `font` are already loaded. */
+function isChartFontLoaded(font: AllowedFont): boolean {
+  if (typeof document === 'undefined' || !document.fonts?.check) {
+    return true;
+  }
+  const quoted = font.includes(' ') ? `"${font}"` : font;
+  return (
+    document.fonts.check(`400 12px ${quoted}`) &&
+    document.fonts.check(`700 12px ${quoted}`)
+  );
+}
 
 /**
  * A node whose expander position on screen should be kept after the next
@@ -236,6 +249,11 @@ export class ChartWrapper {
   private collapsed = new Set<`${string}:${Slot}`>();
   /** Whether the next layout should scroll the start person into view. */
   private resetPositionOnLayout = false;
+  /**
+   * Keeps centering the start person when the initial layout ran before the
+   * chart's web font finished loading and Topola remeasures once it arrives.
+   */
+  private recenterOnFontLoad = false;
   /** Node to keep in place after the next expander layout. */
   private scrollAnchor?: ScrollAnchor;
 
@@ -250,12 +268,18 @@ export class ChartWrapper {
     this.lastLayout = layout;
     const anchor = this.scrollAnchor;
     this.scrollAnchor = undefined;
+    const activeFont = this.latestProps?.fontFamily ?? DEFAULT_FONT_FAMILY;
+    const resetPosition =
+      this.resetPositionOnLayout || (!anchor && this.recenterOnFontLoad);
     this.syncViewport(layout, {
       animate: info.animated,
-      resetPosition: this.resetPositionOnLayout,
+      resetPosition,
       anchor,
     });
     this.resetPositionOnLayout = false;
+    if (this.recenterOnFontLoad && isChartFontLoaded(activeFont)) {
+      this.recenterOnFontLoad = false;
+    }
   };
 
   private viewState(props: ChartProps): ViewState {
@@ -267,6 +291,7 @@ export class ChartWrapper {
   }
 
   zoom(factor: number) {
+    this.recenterOnFontLoad = false;
     const parent = select('#svgContainer') as Selection<
       Element,
       unknown,
@@ -354,6 +379,7 @@ export class ChartWrapper {
     } else {
       this.collapsed.add(key);
     }
+    this.recenterOnFontLoad = false;
     this.scrollAnchor = this.captureScrollAnchor(nodeId, slot, expanding);
     const shouldAnimate =
       !this.latestProps.freezeAnimation &&
@@ -631,7 +657,8 @@ export class ChartWrapper {
       return;
     }
 
-    ensureGoogleFontLoaded(props.fontFamily ?? DEFAULT_FONT_FAMILY);
+    const activeFont = props.fontFamily ?? DEFAULT_FONT_FAMILY;
+    void ensureChartFontLoaded(activeFont);
 
     if (!this.graph || this.lastData !== props.data) {
       this.graph = createModelGraph(props.data);
@@ -656,6 +683,8 @@ export class ChartWrapper {
 
     // The viewport follows from handleLayout.
     this.resetPositionOnLayout = args.resetPosition;
+    this.recenterOnFontLoad =
+      args.resetPosition && !isChartFontLoaded(activeFont);
     const viewState = this.viewState(props);
     let chart = this.chart;
     if (!chart) {

@@ -64,18 +64,20 @@ export function isAllowedFont(value: string | undefined): value is AllowedFont {
   );
 }
 
-const GOOGLE_FONT_STYLESHEETS: Readonly<Record<AllowedFont, string>> = {
-  Montserrat:
-    'https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap',
-  Roboto:
-    'https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,700;1,400&display=swap',
-  'Open Sans':
-    'https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,700;1,400&display=swap',
-  Lato: 'https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap',
-  Lora: 'https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,700;1,400&display=swap',
-  Merriweather:
-    'https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap',
+/**
+ * Lazy CSS chunk loaders for optional chart fonts. `Montserrat` (default chart
+ * font) and `Lato` (UI font) are bundled eagerly in `src/index.tsx`.
+ */
+const LAZY_FONT_LOADERS: Partial<
+  Readonly<Record<AllowedFont, () => Promise<unknown>>>
+> = {
+  Roboto: () => import('../../fonts/roboto'),
+  'Open Sans': () => import('../../fonts/open_sans'),
+  Lora: () => import('../../fonts/lora'),
+  Merriweather: () => import('../../fonts/merriweather'),
 };
+
+const LOADED_FONT_PROMISES = new Map<AllowedFont, Promise<void>>();
 
 const SERIF_FONTS: ReadonlySet<AllowedFont> = new Set(['Lora', 'Merriweather']);
 
@@ -86,26 +88,52 @@ export function getFontFamilyStack(font: AllowedFont): string {
     : `${quoted}, verdana, arial, sans-serif`;
 }
 
-export function ensureGoogleFontLoaded(font: AllowedFont): void {
-  if (typeof document === 'undefined' || font === DEFAULT_FONT_FAMILY) {
-    return;
+/**
+ * Ensures the locally bundled `@font-face` CSS and font faces for the given
+ * chart font are loaded. Default fonts (`Montserrat`, `Lato`) are already
+ * bundled eagerly; optional fonts are dynamically imported on first use.
+ */
+export function ensureChartFontLoaded(font: AllowedFont): Promise<void> {
+  if (typeof document === 'undefined') {
+    return Promise.resolve();
   }
-  const id = `topola-google-font-${font.toLowerCase().replace(/\s+/g, '-')}`;
-  if (document.getElementById(id)) {
-    return;
+  const existing = LOADED_FONT_PROMISES.get(font);
+  if (existing) {
+    return existing;
   }
-  const link = document.createElement('link');
-  link.id = id;
-  link.rel = 'stylesheet';
-  link.crossOrigin = 'anonymous';
-  link.href = GOOGLE_FONT_STYLESHEETS[font];
-  document.head.appendChild(link);
+  const loader = LAZY_FONT_LOADERS[font];
+  const promise = (async () => {
+    if (loader) {
+      await loader();
+    }
+    const quoted = font.includes(' ') ? `"${font}"` : font;
+    if (document.fonts?.load) {
+      await Promise.all([
+        document.fonts.load(`400 12px ${quoted}`).catch(() => undefined),
+        document.fonts.load(`700 12px ${quoted}`).catch(() => undefined),
+        document.fonts.load(`italic 400 12px ${quoted}`).catch(() => undefined),
+      ]);
+    }
+  })();
+  LOADED_FONT_PROMISES.set(font, promise);
+  promise.catch(() => {
+    if (LOADED_FONT_PROMISES.get(font) === promise) {
+      LOADED_FONT_PROMISES.delete(font);
+    }
+  });
+  return promise;
+}
 
-  const quoted = font.includes(' ') ? `"${font}"` : font;
-  if (document.fonts?.load) {
-    void document.fonts.load(`400 12px ${quoted}`).catch(() => undefined);
-    void document.fonts.load(`700 12px ${quoted}`).catch(() => undefined);
+/** Waits for any in-flight chart font loads before reading `document.styleSheets`. */
+export async function waitForPendingChartFonts(): Promise<void> {
+  if (LOADED_FONT_PROMISES.size === 0) {
+    return;
   }
+  await Promise.all(
+    Array.from(LOADED_FONT_PROMISES.values()).map((p) =>
+      p.catch(() => undefined),
+    ),
+  );
 }
 
 export interface Config {

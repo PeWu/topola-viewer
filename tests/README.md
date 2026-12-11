@@ -80,8 +80,9 @@ following configuration, definitions, and test data structures:
   overrides (like AI registration pointers `window.__registeredTools`) to bypass
   compiler warnings.
 - **[helpers.ts](helpers.ts)**: Unified routing utilities:
-  - `setupHermeticEnvironment()`: Intercepts and halts metrics/analytical
-    queries and embeds local baseline fonts during spec executions.
+  - `setupHermeticEnvironment()`: Intercepts and halts external analytics and
+    Google Fonts requests during spec executions (all app fonts are bundled
+    locally).
   - `setupGedcomRoute()`: Re-routes standard genealogy payload network paths
     directly to load standard local datasets on-the-fly
     (`src/datasource/testdata/test.ged`).

@@ -129,9 +129,9 @@ regression framework.
 
 - **`tests/helpers.ts`**
   - _Rationale:_ Provide shared E2E/visual testing helper utilities. Features
-    `setupHermeticEnvironment()` to abort external tracking requests and embed
-    local fonts (ensuring offline hermetic execution) and `setupGedcomRoute()`
-    to serve a standard mock `.ged` dataset.
+    `setupHermeticEnvironment()` to abort external tracking and Google Fonts
+    requests (ensuring offline hermetic execution using the locally bundled
+    fonts) and `setupGedcomRoute()` to serve a standard mock `.ged` dataset.
 - **`tests/intro_visual.spec.ts`**
   - _Rationale:_ Verify the landing page layout, copy block positions, and logo
     alignments. Employs an in-browser DOM script to overwrite dynamic footer
