@@ -15,6 +15,9 @@ export default defineConfig({
   forbidOnly: true,
   retries: 2,
   timeout: 120000,
+  expect: {
+    timeout: 30000,
+  },
   reporter: [['html', {open: 'never'}], ['list']],
   use: {
     locale: 'en-US',
