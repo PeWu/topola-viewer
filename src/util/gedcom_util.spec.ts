@@ -1,8 +1,10 @@
 import {ModelData} from 'topola/model';
 import {describe, expect, it} from 'vitest';
 import {
+  convertGedcom,
   findRelationshipPath,
   getAncestors,
+  getData,
   getDescendants,
   getFileName,
   getImageFileEntry,
@@ -321,6 +323,74 @@ describe('Media Resolution and Utilities', () => {
     it('extracts non-images', () => {
       const nonImage = getNonImageFileEntry(objectEntry);
       expect(nonImage?.data).toBe('documents/b.pdf');
+    });
+  });
+
+  describe('convertGedcom() @ unescaping', () => {
+    it('decodes GEDCOM 5.5.1 @@ escapes in notes and header fields', async () => {
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '1 SUBM @U1@',
+        '0 @U1@ SUBM',
+        '1 EMAIL submitter@@example.com',
+        '0 @N0057@ NOTE Contact details',
+        '1 CONT Email: test@@example.com',
+        '0 @I1@ INDI',
+        '1 NAME John /Doe/',
+        '1 FAMS @F1@',
+        '1 NOTE @N0057@',
+        '0 @F1@ FAM',
+        '1 HUSB @I1@',
+        '0 TRLR',
+      ].join('\n');
+
+      const result = await convertGedcom(gedcom, new Map());
+      expect(getData(result.gedcom.other['N0057'])).toEqual([
+        'Contact details',
+        'Email: test@example.com',
+      ]);
+      expect(
+        result.gedcom.other['U1'].tree.find((e) => e.tag === 'EMAIL')?.data,
+      ).toBe('submitter@example.com');
+      expect(result.chartData.indis[0].notes).toEqual([
+        'Contact details',
+        'Email: test@example.com',
+      ]);
+    });
+
+    it('decodes only leading @@ escapes in GEDCOM 7.0', async () => {
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @N1@ NOTE @@handle',
+        '1 CONT Email: test@example.com',
+        '1 CONT literal @@ preserved',
+        '1 CONT @@second',
+        '0 @I1@ INDI',
+        '1 NAME Jane /Doe/',
+        '1 FAMS @F1@',
+        '1 NOTE @N1@',
+        '0 @F1@ FAM',
+        '1 WIFE @I1@',
+        '0 TRLR',
+      ].join('\n');
+
+      const result = await convertGedcom(gedcom, new Map());
+      expect(getData(result.gedcom.other['N1'])).toEqual([
+        '@handle',
+        'Email: test@example.com',
+        'literal @@ preserved',
+        '@second',
+      ]);
+      expect(result.chartData.indis[0].notes).toEqual([
+        '@handle',
+        'Email: test@example.com',
+        'literal @@ preserved',
+        '@second',
+      ]);
     });
   });
 });

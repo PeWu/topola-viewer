@@ -1,5 +1,10 @@
 import {GedcomEntry, parse as parseGedcom} from 'parse-gedcom';
-import {gedcomEntriesToModel, parseGedcomDate} from 'topola/gedcom';
+import {
+  gedcomEntriesToModel,
+  isGedcom7,
+  parseGedcomDate,
+  unescapeGedcomText,
+} from 'topola/gedcom';
 import {
   DateOrRange,
   FamilyRecord,
@@ -64,6 +69,17 @@ export function idToFamMap(data: ModelData): Map<string, FamilyRecord> {
     map.set(fam.id, fam);
   });
   return map;
+}
+
+function unescapeEntries(entries: GedcomEntry[], gedcom7: boolean): void {
+  for (const entry of entries) {
+    if (entry.data) {
+      entry.data = unescapeGedcomText(entry.data, gedcom7);
+    }
+    if (entry.tree?.length) {
+      unescapeEntries(entry.tree, gedcom7);
+    }
+  }
 }
 
 function prepareGedcom(entries: GedcomEntry[]): GedcomData {
@@ -340,6 +356,7 @@ export async function convertGedcom(
 
   await yieldToEventLoop(onProgress, 'Step 4/4: indexing records…');
 
+  unescapeEntries(entries, isGedcom7(entries));
   const gedcomData = prepareGedcom(entries);
 
   return {
