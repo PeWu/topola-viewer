@@ -90,11 +90,11 @@
   "scripts": {
     "start": "vite",
     "build": "tsc && vite build",
+    "postbuild": "node -e \"require('node:fs').rmSync('dist/README.md', { force: true })\"",
     "test": "vitest run",
     "prettier": "prettier --write \"{src,tests,docs}/**/*.{ts,tsx,json,md}\" \"*.md\"",
     "lint": "eslint src tests --ext .ts,.tsx",
     "predeploy": "npm run build",
-    "postbuild": "node -e \"require('node:fs').rmSync('dist/README.md', { force: true })\"",
     "deploy": "gh-pages -d dist",
     "predeploy-wikitree": "npm run build",
     "deploy-wikitree": "./deploy-wikitree.sh",
