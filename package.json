@@ -119,6 +119,6 @@
     "not op_mini all"
   ],
   "allowScripts": {
-    "core-js": true
+    "core-js": false
   }
 }
