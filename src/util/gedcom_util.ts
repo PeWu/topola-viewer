@@ -35,6 +35,11 @@ export interface TopolaData {
   chartData: ModelData;
   gedcom: GedcomData;
   images?: Map<string, string>;
+  /**
+   * Base URL used to resolve relative media paths, set when the GEDCOM file
+   * was loaded from a URL. Normally the directory containing the GEDCOM file.
+   */
+  imageBaseUrl?: string;
 }
 
 export interface Source {
@@ -256,9 +261,12 @@ export function isBrowserLoadable(url: string): boolean {
   return /^(https?:|blob:|data:|\/\/)/i.test(url);
 }
 
+const URL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+
 export function resolveFileUrl(
   url: string,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ): string {
   if (isBrowserLoadable(url)) {
     return url;
@@ -271,19 +279,27 @@ export function resolveFileUrl(
       return mappedUrl;
     }
   }
+  if (imageBaseUrl && !URL_SCHEME.test(normalizedUrl)) {
+    try {
+      return new URL(normalizedUrl, imageBaseUrl).href;
+    } catch {
+      // Fall back to the normalized path if it cannot be resolved.
+    }
+  }
   return normalizedUrl;
 }
 
 function filterImage(
   indi: PersonRecord,
   images: Map<string, string>,
+  imageBaseUrl?: string,
 ): PersonRecord {
   if (!indi.images || indi.images.length === 0) {
     return indi;
   }
   const newImages: MediaRecord[] = [];
   indi.images.forEach((image) => {
-    const resolvedUrl = resolveFileUrl(image.url, images);
+    const resolvedUrl = resolveFileUrl(image.url, images, imageBaseUrl);
     const normalizedUrl = image.url.replace(/\\/g, '/');
     if (
       resolvedUrl !== normalizedUrl ||
@@ -302,19 +318,14 @@ function filterImage(
 function filterImages(
   gedcom: ModelData,
   images: Map<string, string>,
+  imageBaseUrl?: string,
 ): ModelData {
-  const newIndis = gedcom.indis.map((indi) => filterImage(indi, images));
+  const newIndis = gedcom.indis.map((indi) =>
+    filterImage(indi, images, imageBaseUrl),
+  );
   return Object.assign({}, gedcom, {indis: newIndis});
 }
 
-/**
- * Converts GEDCOM file into JSON data performing additional transformations:
- * - sort children by birth date
- * - remove images that are not HTTP links and aren't mapped in `images`.
- *
- * @param images Map from file name to image URL. This is used to pass in
- *   uploaded images.
- */
 /**
  * Yields to the browser event loop, allowing incremental GC and UI updates.
  * Calls onProgress if provided; does not touch the DOM directly.
@@ -327,10 +338,22 @@ function yieldToEventLoop(
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+/**
+ * Converts GEDCOM data into JSON data performing additional transformations:
+ * - sorts children by birth date
+ * - removes images that are not HTTP links and aren't mapped in `images` or
+ *   resolvable against `imageBaseUrl`.
+ *
+ * @param images Map from file name to image URL. This is used to pass in
+ *   uploaded images.
+ * @param imageBaseUrl Base URL used to resolve relative media paths when the
+ *   GEDCOM is loaded from a URL (normally the directory containing the GEDCOM).
+ */
 export async function convertGedcom(
   gedcom: string,
   images: Map<string, string>,
   onProgress?: (status: string) => void,
+  imageBaseUrl?: string,
 ): Promise<TopolaData> {
   await yieldToEventLoop(onProgress, 'Step 1/4: parsing GEDCOM…');
 
@@ -352,7 +375,7 @@ export async function convertGedcom(
 
   await yieldToEventLoop(onProgress, 'Step 3/4: sorting & normalizing…');
 
-  const chartData = filterImages(normalizeGedcom(json), images);
+  const chartData = filterImages(normalizeGedcom(json), images, imageBaseUrl);
 
   await yieldToEventLoop(onProgress, 'Step 4/4: indexing records…');
 
@@ -363,6 +386,7 @@ export async function convertGedcom(
     chartData,
     gedcom: gedcomData,
     images,
+    imageBaseUrl,
   };
 }
 

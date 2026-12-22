@@ -51,6 +51,7 @@ export function SidePanel({
               indi={selectedIndiId}
               config={config}
               images={data.images}
+              imageBaseUrl={data.imageBaseUrl}
             />
           </Tabs.Panel>
           <Tabs.Panel value="settings" style={{height: 'calc(100% - 43px)'}}>

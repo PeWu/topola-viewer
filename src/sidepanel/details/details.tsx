@@ -114,6 +114,7 @@ function imageDetails(
   objectEntryReference: GedcomEntry,
   gedcom: GedcomData,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ) {
   const imageEntry = dereference(
     objectEntryReference,
@@ -130,7 +131,7 @@ function imageDetails(
   return (
     <div className="person-image">
       <WrappedImage
-        url={resolveFileUrl(imageFileEntry.data, images)}
+        url={resolveFileUrl(imageFileEntry.data, images, imageBaseUrl)}
         filename={getFileName(imageFileEntry) || ''}
       />
     </div>
@@ -174,6 +175,7 @@ function fileDetails(
   objectEntries: GedcomEntry[],
   gedcom: GedcomData,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ) {
   const files: FileEntry[] = [];
   objectEntries
@@ -184,7 +186,7 @@ function fileDetails(
       const fileEntry = getNonImageFileEntry(objectEntry);
       if (fileEntry) {
         files.push({
-          url: resolveFileUrl(fileEntry.data, images),
+          url: resolveFileUrl(fileEntry.data, images, imageBaseUrl),
           filename: getFileName(fileEntry),
           titl: objectEntry.tree.find((entry) => entry.tag === 'TITL')?.data,
         });
@@ -310,13 +312,15 @@ function getSectionForEachMatchingEntry(
     entry: GedcomEntry,
     gedcom: GedcomData,
     images?: Map<string, string>,
+    imageBaseUrl?: string,
   ) => React.ReactNode | null,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ): React.ReactNode[] {
   return flatMap(tags, (tag) =>
     entries
       .filter((entry) => entry.tag === tag)
-      .map((entry) => detailsFunction(entry, gedcom, images)),
+      .map((entry) => detailsFunction(entry, gedcom, images, imageBaseUrl)),
   )
     .filter((element) => element !== null)
     .map((element, index) => (
@@ -334,15 +338,17 @@ function combineAllMatchingEntriesIntoSingleSection(
     entries: GedcomEntry[],
     gedcom: GedcomData,
     images?: Map<string, string>,
+    imageBaseUrl?: string,
   ) => React.ReactNode | null,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ): React.ReactNode {
   const entriesWithMatchingTag = flatMap(tags, (tag) =>
     entries.filter((entry) => entry.tag === tag),
   ).filter((element) => element !== null);
 
   const sectionWithDetails = entriesWithMatchingTag.length
-    ? detailsFunction(entriesWithMatchingTag, gedcom, images)
+    ? detailsFunction(entriesWithMatchingTag, gedcom, images, imageBaseUrl)
     : null;
 
   if (!sectionWithDetails) {
@@ -405,6 +411,7 @@ interface Props {
   indi: string;
   config: Config;
   images?: Map<string, string>;
+  imageBaseUrl?: string;
 }
 
 export function Details(props: Props) {
@@ -425,6 +432,7 @@ export function Details(props: Props) {
           ['OBJE'],
           imageDetails,
           props.images,
+          props.imageBaseUrl,
         )}
         <ImmediateFamily gedcom={props.gedcom} indi={props.indi} />
         <Events
@@ -432,6 +440,7 @@ export function Details(props: Props) {
           entries={entries}
           indi={props.indi}
           images={props.images}
+          imageBaseUrl={props.imageBaseUrl}
         />
         {props.config.id === Ids.SHOW ? getSectionForId(props.indi) : null}
         {getSectionForEachMatchingEntry(
@@ -453,6 +462,7 @@ export function Details(props: Props) {
           ['OBJE'],
           fileDetails,
           props.images,
+          props.imageBaseUrl,
         )}
         {combineAllMatchingEntriesIntoSingleSection(
           entries,

@@ -203,6 +203,9 @@ test.describe('Details panel visual validation @visual', () => {
   });
 
   test('Media Fallback Rendering Test', async ({page, context}) => {
+    // A Windows path with a drive letter cannot be resolved as a URL, so it
+    // exercises the "File not uploaded" fallback even for a GEDCOM loaded
+    // from a URL.
     const fallbackGedcom = dedent`
       0 HEAD
       1 GEDC
@@ -215,7 +218,7 @@ test.describe('Details panel visual validation @visual', () => {
       1 FAMS @F1@
       1 OBJE @O1@
       0 @O1@ OBJE
-      1 FILE photos/not_uploaded_image.jpg
+      1 FILE C:/photos/not_uploaded_image.jpg
       2 FORM jpeg
       2 TITL A Not Uploaded Image
       0 @F1@ FAM

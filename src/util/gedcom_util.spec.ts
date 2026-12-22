@@ -294,6 +294,82 @@ describe('Media Resolution and Utilities', () => {
     it('falls back to normalized path if no match found', () => {
       expect(resolveFileUrl('photos\\img.jpg')).toBe('photos/img.jpg');
     });
+
+    it('resolves relative paths against imageBaseUrl', () => {
+      const baseUrl = 'https://example.com/f/';
+      expect(resolveFileUrl('pics/img.jpg', undefined, baseUrl)).toBe(
+        'https://example.com/f/pics/img.jpg',
+      );
+      expect(resolveFileUrl('pics\\img.jpg', undefined, baseUrl)).toBe(
+        'https://example.com/f/pics/img.jpg',
+      );
+    });
+
+    it('resolves root-relative paths against the site root', () => {
+      expect(
+        resolveFileUrl('/pics/img.jpg', undefined, 'https://example.com/f/'),
+      ).toBe('https://example.com/pics/img.jpg');
+    });
+
+    it('leaves absolute URLs and Windows paths untouched with imageBaseUrl', () => {
+      const baseUrl = 'https://example.com/f/';
+      expect(
+        resolveFileUrl('https://cdn.example.com/img.jpg', undefined, baseUrl),
+      ).toBe('https://cdn.example.com/img.jpg');
+      expect(resolveFileUrl('C:\\photo\\img.jpg', undefined, baseUrl)).toBe(
+        'C:/photo/img.jpg',
+      );
+    });
+
+    it('prefers the images map over imageBaseUrl', () => {
+      const images = new Map([['pics/zip.jpg', 'blob:zip-image']]);
+      expect(
+        resolveFileUrl('pics/zip.jpg', images, 'https://example.com/f/'),
+      ).toBe('blob:zip-image');
+      expect(
+        resolveFileUrl('pics/web.jpg', images, 'https://example.com/f/'),
+      ).toBe('https://example.com/f/pics/web.jpg');
+    });
+  });
+
+  describe('convertGedcom() with hosted images', () => {
+    it('resolves relative image paths against imageBaseUrl', async () => {
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @I1@ INDI',
+        '1 NAME John /Doe/',
+        '1 SEX M',
+        '1 OBJE',
+        '2 FORM jpg',
+        '2 FILE pics/photo.jpg',
+        '1 FAMS @F1@',
+        '0 @F1@ FAM',
+        '1 HUSB @I1@',
+        '0 TRLR',
+      ].join('\n');
+
+      const result = await convertGedcom(
+        gedcom,
+        new Map(),
+        undefined,
+        'https://example.com/',
+      );
+
+      expect(result.chartData.indis[0].images?.[0]?.url).toBe(
+        'https://example.com/pics/photo.jpg',
+      );
+      expect(result.imageBaseUrl).toBe('https://example.com/');
+
+      // Raw GEDCOM entries are kept intact and resolved at display time.
+      const objeEntry = result.gedcom.indis['I1'].tree.find(
+        (entry) => entry.tag === 'OBJE',
+      );
+      expect(objeEntry && getImageFileEntry(objeEntry)?.data).toBe(
+        'pics/photo.jpg',
+      );
+    });
   });
 
   describe('findFileEntries() via getters', () => {
