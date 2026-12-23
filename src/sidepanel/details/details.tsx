@@ -6,6 +6,7 @@ import {
   dereference,
   GedcomData,
   getData,
+  getExidData,
   getFileName,
   getImageFileEntry,
   getNonImageFileEntry,
@@ -35,7 +36,7 @@ const EXCLUDED_TAGS = [
 function dataDetails(entry: GedcomEntry) {
   const lines = [];
   if (entry.data) {
-    lines.push(...getData(entry));
+    lines.push(...(entry.tag === 'EXID' ? getExidData(entry) : getData(entry)));
   }
   entry.tree
     .filter((subentry) => subentry.tag === 'NOTE')

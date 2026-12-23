@@ -6,6 +6,7 @@ import {
   getAncestors,
   getData,
   getDescendants,
+  getExidData,
   getFileName,
   getImageFileEntry,
   getName,
@@ -392,5 +393,28 @@ describe('Media Resolution and Utilities', () => {
         '@second',
       ]);
     });
+  });
+});
+
+describe('getExidData()', () => {
+  const exid = (id: string, type?: string) => ({
+    level: 1,
+    pointer: '',
+    tag: 'EXID',
+    data: id,
+    tree: type
+      ? [{level: 2, pointer: '', tag: 'TYPE', data: type, tree: []}]
+      : [],
+  });
+
+  it('appends the identifier to the TYPE URI', () => {
+    expect(
+      getExidData(exid('Sklodowska-2', 'https://www.wikitree.com/wiki/')),
+    ).toEqual(['https://www.wikitree.com/wiki/Sklodowska-2']);
+  });
+
+  it('keeps the identifier when TYPE is missing or not a URI', () => {
+    expect(getExidData(exid('123'))).toEqual(['123']);
+    expect(getExidData(exid('123', 'my database'))).toEqual(['123']);
   });
 });
