@@ -220,6 +220,17 @@ export function getData(entry: GedcomEntry) {
   return result;
 }
 
+/**
+ * Returns the lines of an EXID entry. GEDCOM 7 recommends choosing the TYPE URI
+ * so that appending the identifier to it yields the URL of the record.
+ */
+export function getExidData(entry: GedcomEntry) {
+  const [id, ...rest] = getData(entry);
+  const type = entry.tree.find((subentry) => subentry.tag === 'TYPE')?.data;
+  const isUri = type && /^[a-z][a-z\d+.-]*:/i.test(type);
+  return [isUri ? type + id : id, ...rest];
+}
+
 /** Sorts children and spouses. */
 export function normalizeGedcom(gedcom: ModelData): ModelData {
   return sortSpouses(sortChildren(gedcom));
