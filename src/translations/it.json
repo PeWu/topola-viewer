@@ -172,5 +172,10 @@
   "google_auth.cancel": "Annulla",
   "google_auth.grant_button": "Concedi l'accesso e seleziona il file",
   "google_auth.switch_account_button": "Cambia account",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "L'integrazione con Google Drive non è configurata."
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "L'integrazione con Google Drive non è configurata.",
+  "config.export_timestamp": "Data e ora di esportazione",
+  "config.export_timestamp.HIDE": "nascondere",
+  "config.export_timestamp.SHOW": "visualizzare",
+  "export.generated_on": "Generato il: {timestamp}",
+  "export.data_updated": "Dati aggiornati: {date}"
 }

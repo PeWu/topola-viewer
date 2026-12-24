@@ -171,5 +171,10 @@
   "google_auth.cancel": "Avbryt",
   "google_auth.grant_button": "Bevilja åtkomst och välj fil",
   "google_auth.switch_account_button": "Byt konto",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integrationen är inte konfigurerad."
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integrationen är inte konfigurerad.",
+  "config.export_timestamp": "Tidsstämpel vid export",
+  "config.export_timestamp.HIDE": "dölj",
+  "config.export_timestamp.SHOW": "visa",
+  "export.generated_on": "Skapad: {timestamp}",
+  "export.data_updated": "Data uppdaterad: {date}"
 }
