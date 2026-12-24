@@ -73,7 +73,7 @@ describe('stripLegacyWoffFallback', () => {
 
 describe('formatExportFooter', () => {
   const intl = createIntl(
-    {locale: 'en-US', messages: {}, onError: () => {}},
+    {locale: 'en-US', messages: {}, onError: () => undefined},
     createIntlCache(),
   );
   const fixedNow = new Date(2026, 11, 24, 13, 22, 0);
