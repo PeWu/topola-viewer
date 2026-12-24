@@ -121,6 +121,18 @@ describe('calcAge()', () => {
     const age = calcAge('BET 1999 AND 1990', ' 2021 ', intl);
     expect(age).toBeUndefined();
   });
+  it('age with a date without a year cannot be calculated', () => {
+    expect(calcAge('UNKNOWN', '1990', intl)).toBeUndefined();
+    expect(calcAge('1755', 'UNKNOWN', intl)).toBeUndefined();
+    expect(calcAge('13 JAN 1712/13', '1780', intl)).toBeUndefined();
+    expect(calcAge('0173 BC', '0112 BC', intl)).toBeUndefined();
+    expect(calcAge('4 JUN', '1990', intl)).toBeUndefined();
+  });
+  it('age with a range without a year cannot be calculated', () => {
+    expect(calcAge('BET 1700 AND 1712/13', '1780', intl)).toBeUndefined();
+    expect(calcAge('1920', 'BET 6 MAY 1943 AND MAR', intl)).toBeUndefined();
+    expect(calcAge('BEF JUN', '1990', intl)).toBeUndefined();
+  });
   it('age without birth cannot be calculated', () => {
     const age = calcAge('', '2021', intl);
     expect(age).toBeUndefined();
