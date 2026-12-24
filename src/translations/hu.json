@@ -186,5 +186,10 @@
   "error.GOOGLE_DRIVE_NOT_CONFIGURED": "A Google Drive-integráció nincs konfigurálva.",
   "banner.v4_notice": "Az új Topola 4 megjelenítőt használod. Ha bármilyen problémát tapasztalsz, {link}.",
   "banner.switch_to_v3": "válts vissza az előző verzióra (v3)",
-  "banner.dismiss": "Értesítés bezárása"
+  "banner.dismiss": "Értesítés bezárása",
+  "config.export_timestamp": "Exportálás időbélyege",
+  "config.export_timestamp.HIDE": "elrejtés",
+  "config.export_timestamp.SHOW": "megjelenítés",
+  "export.generated_on": "Létrehozva: {timestamp}",
+  "export.data_updated": "Adatok frissítve: {date}"
 }

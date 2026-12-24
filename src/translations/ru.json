@@ -172,5 +172,10 @@
   "google_auth.cancel": "Отмена",
   "google_auth.grant_button": "Предоставить доступ и выбрать файл",
   "google_auth.switch_account_button": "Сменить аккаунт",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Интеграция с Google Диском не настроена."
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Интеграция с Google Диском не настроена.",
+  "config.export_timestamp": "Метка времени при экспорте",
+  "config.export_timestamp.HIDE": "Скрыть",
+  "config.export_timestamp.SHOW": "Показать",
+  "export.generated_on": "Создано: {timestamp}",
+  "export.data_updated": "Данные обновлены: {date}"
 }

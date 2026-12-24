@@ -186,5 +186,10 @@
   "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Інтеграцію з Google Диском не налаштовано.",
   "banner.v4_notice": "Ви користуєтеся новим переглядачем Topola 4. Якщо у вас виникнуть проблеми, {link}.",
   "banner.switch_to_v3": "перейдіть до попередньої версії (v3)",
-  "banner.dismiss": "Закрити сповіщення"
+  "banner.dismiss": "Закрити сповіщення",
+  "config.export_timestamp": "Позначка часу при експорті",
+  "config.export_timestamp.HIDE": "приховати",
+  "config.export_timestamp.SHOW": "показати",
+  "export.generated_on": "Згенеровано: {timestamp}",
+  "export.data_updated": "Дані оновлено: {date}"
 }

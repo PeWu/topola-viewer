@@ -186,5 +186,10 @@
   "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integratie is niet geconfigureerd.",
   "banner.v4_notice": "Je gebruikt de nieuwe Topola 4-viewer. Als je problemen ondervindt, {link}.",
   "banner.switch_to_v3": "schakel over naar de vorige versie (v3)",
-  "banner.dismiss": "Melding sluiten"
+  "banner.dismiss": "Melding sluiten",
+  "config.export_timestamp": "Tijdstempel bij export",
+  "config.export_timestamp.HIDE": "verbergen",
+  "config.export_timestamp.SHOW": "tonen",
+  "export.generated_on": "Gegenereerd op: {timestamp}",
+  "export.data_updated": "Gegevens bijgewerkt: {date}"
 }

@@ -172,5 +172,10 @@
   "google_auth.cancel": "Отказ",
   "google_auth.grant_button": "Предоставяне на достъп и избор на файл",
   "google_auth.switch_account_button": "Смяна на акаунт",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Интеграцията с Google Drive не е конфигурирана."
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Интеграцията с Google Drive не е конфигурирана.",
+  "config.export_timestamp": "Дата и час при експорт",
+  "config.export_timestamp.HIDE": "Скриване",
+  "config.export_timestamp.SHOW": "Показване",
+  "export.generated_on": "Генерирано на: {timestamp}",
+  "export.data_updated": "Данните са обновени: {date}"
 }

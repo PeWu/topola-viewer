@@ -186,5 +186,10 @@
   "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive -integraatiota ei ole määritetty.",
   "banner.v4_notice": "Käytät uutta Topola 4 -katseluohjelmaa. Jos kohtaat ongelmia, {link}.",
   "banner.switch_to_v3": "vaihda edelliseen versioon (v3)",
-  "banner.dismiss": "Sulje ilmoitus"
+  "banner.dismiss": "Sulje ilmoitus",
+  "config.export_timestamp": "Viennin aikaleima",
+  "config.export_timestamp.HIDE": "piilota",
+  "config.export_timestamp.SHOW": "näytä",
+  "export.generated_on": "Luotu: {timestamp}",
+  "export.data_updated": "Tiedot päivitetty: {date}"
 }

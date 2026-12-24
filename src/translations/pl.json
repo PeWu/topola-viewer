@@ -183,5 +183,10 @@
   "google_auth.cancel": "Anuluj",
   "google_auth.grant_button": "Przejdź do autoryzacji i wyboru pliku",
   "google_auth.switch_account_button": "Przełącz konto",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Integracja z Dyskiem Google nie jest skonfigurowana."
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Integracja z Dyskiem Google nie jest skonfigurowana.",
+  "config.export_timestamp": "Znacznik czasu eksportu",
+  "config.export_timestamp.HIDE": "ukryj",
+  "config.export_timestamp.SHOW": "pokaż",
+  "export.generated_on": "Wygenerowano: {timestamp}",
+  "export.data_updated": "Aktualizacja danych: {date}"
 }

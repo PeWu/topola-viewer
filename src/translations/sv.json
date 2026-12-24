@@ -186,5 +186,10 @@
   "transit.other_marriage": "Ett annat äktenskap för samma person",
   "transit.person": "Person",
   "transit.title": "Släktens linjekarta",
-  "transit.zone": "Zon {zone}"
+  "transit.zone": "Zon {zone}",
+  "config.export_timestamp": "Tidsstämpel vid export",
+  "config.export_timestamp.HIDE": "dölj",
+  "config.export_timestamp.SHOW": "visa",
+  "export.generated_on": "Skapad: {timestamp}",
+  "export.data_updated": "Data uppdaterad: {date}"
 }

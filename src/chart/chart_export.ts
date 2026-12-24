@@ -3,13 +3,120 @@ import 'd3-transition';
 import {zoomTransform} from 'd3-zoom';
 import {saveAs} from 'file-saver';
 import type {jsPDF} from 'jspdf';
-import {waitForPendingChartFonts} from '../sidepanel/config/config';
+import {GedcomEntry} from 'parse-gedcom';
+import {IntlShape} from 'react-intl';
+import {parseGedcomDate} from 'topola/gedcom';
+import {
+  DEFAULT_FONT_FAMILY,
+  getFontFamilyStack,
+  waitForPendingChartFonts,
+} from '../sidepanel/config/config';
+import {formatDateOrRange} from '../util/date_util';
 import dejaVuSymbolsUrl from './fonts/DejaVuSans-Symbols.ttf?url';
 import montserratBoldUrl from './fonts/Montserrat-Bold.ttf?url';
 import montserratItalicUrl from './fonts/Montserrat-Italic.ttf?url';
 import montserratRegularUrl from './fonts/Montserrat-Regular.ttf?url';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Height of the optional footer band appended to exported charts, in pixels. */
+export const EXPORT_FOOTER_HEIGHT = 24;
+const EXPORT_FOOTER_FONT_SIZE = 11;
+const EXPORT_FOOTER_PADDING_X = 12;
+const EXPORT_FOOTER_TEXT_COLOR = '#555555';
+
+export interface ExportOptions {
+  /** Optional footer text rendered in a bottom band on the exported chart. */
+  footerText?: string;
+  /** Chart font family stack used to style the footer text. */
+  fontFamily?: string;
+}
+
+/**
+ * Formats the localized export footer text containing the current generation
+ * date/time and, when available, the GEDCOM `HEAD.DATE` last-update date.
+ */
+export function formatExportFooter(
+  intl: IntlShape,
+  options: {
+    now?: Date;
+    head?: GedcomEntry;
+  } = {},
+): string {
+  const generatedTimestamp = new Intl.DateTimeFormat(intl.locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(options.now ?? new Date());
+  const generatedText = intl.formatMessage(
+    {
+      id: 'export.generated_on',
+      defaultMessage: 'Generated on: {timestamp}',
+    },
+    {timestamp: generatedTimestamp},
+  );
+
+  const dateEntry = options.head?.tree?.find((entry) => entry.tag === 'DATE');
+  const dataDate = dateEntry?.data
+    ? formatDateOrRange(parseGedcomDate(dateEntry.data), intl)
+    : '';
+  if (!dataDate) {
+    return generatedText;
+  }
+
+  const dataUpdatedText = intl.formatMessage(
+    {
+      id: 'export.data_updated',
+      defaultMessage: 'Data updated: {date}',
+    },
+    {date: dataDate},
+  );
+  return `${generatedText} | ${dataUpdatedText}`;
+}
+
+/**
+ * Appends a dedicated bottom footer band with `footerText` to the exported SVG
+ * so the timestamp never overlaps chart nodes or look-specific legends.
+ * Returns the updated unscaled dimensions.
+ */
+export function appendExportFooter(
+  svg: Element,
+  width: number,
+  height: number,
+  footerText: string,
+  fontFamily?: string,
+): {width: number; height: number} {
+  const newHeight = height + EXPORT_FOOTER_HEIGHT;
+  const estimatedFooterWidth =
+    Math.ceil(footerText.length * EXPORT_FOOTER_FONT_SIZE * 0.65) +
+    EXPORT_FOOTER_PADDING_X * 2;
+  const newWidth = Math.max(width, estimatedFooterWidth);
+
+  svg.setAttribute('width', String(newWidth));
+  svg.setAttribute('height', String(newHeight));
+
+  const doc = svg.ownerDocument ?? document;
+  const text = doc.createElementNS(SVG_NS, 'text');
+  text.setAttribute('class', 'export-footer');
+  text.setAttribute('x', String(EXPORT_FOOTER_PADDING_X));
+  text.setAttribute('y', String(height + EXPORT_FOOTER_HEIGHT / 2));
+  text.setAttribute('fill', EXPORT_FOOTER_TEXT_COLOR);
+  text.setAttribute('fill-opacity', '1');
+  text.setAttribute('stroke', 'none');
+  text.setAttribute('opacity', '1');
+  text.setAttribute('font-size', `${EXPORT_FOOTER_FONT_SIZE}px`);
+  text.setAttribute('font-weight', '400');
+  text.setAttribute('font-style', 'normal');
+  text.setAttribute(
+    'font-family',
+    fontFamily ?? getFontFamilyStack(DEFAULT_FONT_FAMILY),
+  );
+  text.setAttribute('text-anchor', 'start');
+  text.setAttribute('dominant-baseline', 'central');
+  text.textContent = footerText;
+  svg.appendChild(text);
+
+  return {width: newWidth, height: newHeight};
+}
 
 /** Cache of fetched font URLs mapped to `data:font/woff2;base64,...` data URLs. */
 const fontDataUrlCache = new Map<string, Promise<string | null>>();
@@ -482,14 +589,27 @@ function getStrippedSvg(forPdf = false) {
  * reading the live element, otherwise the output is sized to the on-screen
  * zoomed viewport and ends up truncated.
  */
-async function getSvgWithInlinedImages(forPdf = false): Promise<{
+async function getSvgWithInlinedImages(
+  forPdf = false,
+  options?: ExportOptions,
+): Promise<{
   svg: Element;
   width: number;
   height: number;
 }> {
   const svg = getStrippedSvg(forPdf);
-  const width = Number(svg.getAttribute('width'));
-  const height = Number(svg.getAttribute('height'));
+  let width = Number(svg.getAttribute('width'));
+  let height = Number(svg.getAttribute('height'));
+
+  if (options?.footerText) {
+    ({width, height} = appendExportFooter(
+      svg,
+      width,
+      height,
+      options.footerText,
+      options.fontFamily,
+    ));
+  }
 
   // Set white background because the default background of the SVG
   // is transparent, which causes issues when printing or exporting to PDF.
@@ -510,19 +630,21 @@ async function getSvgWithInlinedImages(forPdf = false): Promise<{
 }
 
 /** Same as getSvgWithInlinedImages(), with the SVG serialized. */
-export async function getSvgContentsWithInlinedImages(): Promise<{
+export async function getSvgContentsWithInlinedImages(
+  options?: ExportOptions,
+): Promise<{
   contents: string;
   width: number;
   height: number;
 }> {
-  const {svg, width, height} = await getSvgWithInlinedImages(false);
+  const {svg, width, height} = await getSvgWithInlinedImages(false, options);
   const contents = new XMLSerializer().serializeToString(svg);
   return {contents, width, height};
 }
 
 /** Shows the print dialog to print the currently displayed chart. */
-export async function printChart() {
-  const {contents} = await getSvgContentsWithInlinedImages();
+export async function printChart(options?: ExportOptions) {
+  const {contents} = await getSvgContentsWithInlinedImages(options);
   const printWindow = document.createElement('iframe');
   printWindow.style.position = 'absolute';
   printWindow.style.top = '-1000px';
@@ -541,20 +663,22 @@ export async function printChart() {
   document.body.appendChild(printWindow);
 }
 
-export async function downloadSvg() {
-  const {contents} = await getSvgContentsWithInlinedImages();
+export async function downloadSvg(options?: ExportOptions) {
+  const {contents} = await getSvgContentsWithInlinedImages(options);
   const blob = new Blob([contents], {type: 'image/svg+xml'});
   saveAs(blob, 'topola.svg');
 }
 
-async function drawOnCanvas(): Promise<HTMLCanvasElement> {
-  const {contents} = await getSvgContentsWithInlinedImages();
+async function drawOnCanvas(
+  options?: ExportOptions,
+): Promise<HTMLCanvasElement> {
+  const {contents} = await getSvgContentsWithInlinedImages(options);
   const blob = new Blob([contents], {type: 'image/svg+xml'});
   return drawImageOnCanvas(await loadImage(blob));
 }
 
-export async function downloadPng() {
-  const canvas = await drawOnCanvas();
+export async function downloadPng(options?: ExportOptions) {
+  const canvas = await drawOnCanvas(options);
   const blob = await canvasToBlob(canvas, 'image/png');
   saveAs(blob, 'topola.png');
 }
@@ -682,7 +806,7 @@ function prepareTexts(svg: Element, doc: jsPDF) {
  * any zoom level and can be selected, and the file is much smaller than an
  * image of the chart.
  */
-async function createVectorPdf(): Promise<jsPDF> {
+async function createVectorPdf(options?: ExportOptions): Promise<jsPDF> {
   // Lazy load jspdf and svg2pdf.js.
   const [{default: jspdf}, {svg2pdf}] = await Promise.all([
     import('jspdf'),
@@ -692,7 +816,7 @@ async function createVectorPdf(): Promise<jsPDF> {
   // copies the SVG, so the PDF page and the drawn SVG always match. Reading
   // the live `#chartSvg` attributes here would pick up d3-zoom's scaled values
   // and produce a page sized to the on-screen viewport instead of the full tree.
-  const {svg, width, height} = await getSvgWithInlinedImages(true);
+  const {svg, width, height} = await getSvgWithInlinedImages(true, options);
   // Large charts are scaled down to fit in a PDF page, instead of being cut.
   const scale = Math.min(1, MAX_PDF_SIDE / width, MAX_PDF_SIDE / height);
   const doc = new jspdf({
@@ -716,10 +840,11 @@ async function createVectorPdf(): Promise<jsPDF> {
 }
 
 /** Creates the PDF document as an image of the chart. */
-async function createImagePdf(): Promise<jsPDF> {
+async function createImagePdf(options?: ExportOptions): Promise<jsPDF> {
   // Lazy load jspdf.
   const {default: jspdf} = await import('jspdf');
-  const {contents, width, height} = await getSvgContentsWithInlinedImages();
+  const {contents, width, height} =
+    await getSvgContentsWithInlinedImages(options);
   // The chart is drawn by the browser, like for PNG files. This is much faster
   // than jsPDF's addSvgAsImage(), which draws it with canvg at its true size.
   const blob = new Blob([contents], {type: 'image/svg+xml'});
@@ -741,14 +866,14 @@ async function createImagePdf(): Promise<jsPDF> {
   return doc;
 }
 
-export async function downloadPdf() {
+export async function downloadPdf(options?: ExportOptions) {
   let doc: jsPDF;
   try {
-    doc = await createVectorPdf();
+    doc = await createVectorPdf(options);
   } catch (e) {
     // E.g. the fonts could not be loaded.
     console.warn('Failed to create a vector PDF file, using an image:', e);
-    doc = await createImagePdf();
+    doc = await createImagePdf(options);
   }
   doc.save('topola.pdf');
 }
