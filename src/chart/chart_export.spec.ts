@@ -76,16 +76,14 @@ describe('formatExportFooter', () => {
     {locale: 'en-US', messages: {}, onError: () => undefined},
     createIntlCache(),
   );
-  const fixedNow = new Date(2026, 11, 24, 13, 22, 0);
+  const fixedNow = new Date(2026, 11, 24, 13, 22, 45);
 
-  it('formats generation timestamp only when HEAD.DATE is missing', () => {
+  it('formats generation timestamp as YYYY-MM-DD HH:MM when HEAD.DATE is missing', () => {
     const text = formatExportFooter(intl, {now: fixedNow});
-    expect(text).toContain('Generated on:');
-    expect(text).toContain('2026');
-    expect(text).not.toContain('Data updated:');
+    expect(text).toBe('Generated on: 2026-12-24 13:22');
   });
 
-  it('includes formatted GEDCOM HEAD.DATE when present', () => {
+  it('includes ISO-formatted GEDCOM HEAD.DATE when present', () => {
     const head: GedcomEntry = {
       level: 0,
       pointer: '',
@@ -102,8 +100,9 @@ describe('formatExportFooter', () => {
       ],
     };
     const text = formatExportFooter(intl, {now: fixedNow, head});
-    expect(text).toContain('Generated on:');
-    expect(text).toContain(' | Data updated: December 10, 2026');
+    expect(text).toBe(
+      'Generated on: 2026-12-24 13:22 | Data updated: 2026-12-10',
+    );
   });
 
   it('omits data updated when HEAD.DATE is empty', () => {
@@ -115,7 +114,7 @@ describe('formatExportFooter', () => {
       tree: [{level: 1, pointer: '', tag: 'DATE', data: '', tree: []}],
     };
     const text = formatExportFooter(intl, {now: fixedNow, head});
-    expect(text).not.toContain('Data updated:');
+    expect(text).toBe('Generated on: 2026-12-24 13:22');
   });
 });
 

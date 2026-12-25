@@ -32,9 +32,43 @@ export interface ExportOptions {
   fontFamily?: string;
 }
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/** Formats a local Date as ISO-style `YYYY-MM-DD HH:MM`. */
+function formatIsoDateTime(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = pad2(date.getMonth() + 1);
+  const day = pad2(date.getDate());
+  const hours = pad2(date.getHours());
+  const minutes = pad2(date.getMinutes());
+  return `${year}-${month}-${day} ${hours}:${minutes}`;
+}
+
+/**
+ * Formats a GEDCOM `HEAD.DATE` entry as `YYYY-MM-DD` when it is an exact
+ * date without a qualifier, falling back to `formatDateOrRange` otherwise.
+ */
+function formatGedcomHeadDate(rawDate: string, intl: IntlShape): string {
+  const parsed = parseGedcomDate(rawDate);
+  const exact = parsed?.date;
+  if (
+    exact &&
+    !exact.qualifier &&
+    exact.year !== undefined &&
+    exact.month !== undefined &&
+    exact.day !== undefined
+  ) {
+    return `${String(exact.year).padStart(4, '0')}-${pad2(exact.month)}-${pad2(exact.day)}`;
+  }
+  return formatDateOrRange(parsed, intl);
+}
+
 /**
  * Formats the localized export footer text containing the current generation
- * date/time and, when available, the GEDCOM `HEAD.DATE` last-update date.
+ * date/time (`YYYY-MM-DD HH:MM`) and, when available, the GEDCOM `HEAD.DATE`
+ * last-update date (`YYYY-MM-DD`).
  */
 export function formatExportFooter(
   intl: IntlShape,
@@ -43,10 +77,7 @@ export function formatExportFooter(
     head?: GedcomEntry;
   } = {},
 ): string {
-  const generatedTimestamp = new Intl.DateTimeFormat(intl.locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(options.now ?? new Date());
+  const generatedTimestamp = formatIsoDateTime(options.now ?? new Date());
   const generatedText = intl.formatMessage(
     {
       id: 'export.generated_on',
@@ -57,7 +88,7 @@ export function formatExportFooter(
 
   const dateEntry = options.head?.tree?.find((entry) => entry.tag === 'DATE');
   const dataDate = dateEntry?.data
-    ? formatDateOrRange(parseGedcomDate(dateEntry.data), intl)
+    ? formatGedcomHeadDate(dateEntry.data, intl)
     : '';
   if (!dataDate) {
     return generatedText;
