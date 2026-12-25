@@ -36,6 +36,11 @@ export enum Titles {
   SHOW,
 }
 
+export enum ExportTimestamp {
+  HIDE,
+  SHOW,
+}
+
 /** Whether to show all generations above/below the selected person. */
 export enum GenerationLimit {
   ALL,
@@ -146,6 +151,7 @@ export interface Config {
   placeCount: number;
   occupations: Occupations;
   titles: Titles;
+  exportTimestamp: ExportTimestamp;
   generationsUp: GenerationLimit;
   generationsUpCount: number;
   generationsDown: GenerationLimit;
@@ -162,6 +168,7 @@ export const DEFALUT_CONFIG: Config = {
   placeCount: DEFAULT_PLACE_DISPLAY_COUNT,
   occupations: Occupations.HIDE,
   titles: Titles.HIDE,
+  exportTimestamp: ExportTimestamp.HIDE,
   generationsUp: GenerationLimit.ALL,
   generationsUpCount: DEFAULT_GENERATION_LIMIT_COUNT,
   generationsDown: GenerationLimit.ALL,
@@ -220,6 +227,13 @@ const TITLES_ARG = new Map<string, Titles>([
 const TITLES_ARG_INVERSE = new Map<Titles, string>();
 TITLES_ARG.forEach((v, k) => TITLES_ARG_INVERSE.set(v, k));
 
+const EXPORT_TIMESTAMP_ARG = new Map<string, ExportTimestamp>([
+  ['h', ExportTimestamp.HIDE],
+  ['s', ExportTimestamp.SHOW],
+]);
+const EXPORT_TIMESTAMP_ARG_INVERSE = new Map<ExportTimestamp, string>();
+EXPORT_TIMESTAMP_ARG.forEach((v, k) => EXPORT_TIMESTAMP_ARG_INVERSE.set(v, k));
+
 function parseGenerationCount(value: string | undefined): number | undefined {
   const count = parseInt(value ?? '', 10);
   return count >= 0 && count <= MAX_GENERATION_LIMIT_COUNT ? count : undefined;
@@ -248,6 +262,9 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
     occupations:
       OCCUPATIONS_ARG.get(getParam('o') ?? '') ?? DEFALUT_CONFIG.occupations,
     titles: TITLES_ARG.get(getParam('t') ?? '') ?? DEFALUT_CONFIG.titles,
+    exportTimestamp:
+      EXPORT_TIMESTAMP_ARG.get(getParam('ts') ?? '') ??
+      DEFALUT_CONFIG.exportTimestamp,
     generationsUp:
       generationsUp !== undefined
         ? GenerationLimit.LIMITED
@@ -298,6 +315,10 @@ export function configToArgs(config: Config): ParsedQuery {
   result.t =
     config.titles !== DEFALUT_CONFIG.titles
       ? (TITLES_ARG_INVERSE.get(config.titles) ?? null)
+      : null;
+  result.ts =
+    config.exportTimestamp !== DEFALUT_CONFIG.exportTimestamp
+      ? (EXPORT_TIMESTAMP_ARG_INVERSE.get(config.exportTimestamp) ?? null)
       : null;
   result.gu =
     config.generationsUp === GenerationLimit.LIMITED
@@ -782,6 +803,49 @@ export function ConfigPanel(props: {
             props.onChange({generationsDown, generationsDownCount})
           }
         />
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage
+              id="config.export_timestamp"
+              defaultMessage="Export timestamp"
+            />
+          </Text>
+          <Radio.Group
+            value={
+              props.config.exportTimestamp === ExportTimestamp.SHOW
+                ? 'show'
+                : 'hide'
+            }
+            onChange={(val) =>
+              props.onChange({
+                exportTimestamp:
+                  val === 'show' ? ExportTimestamp.SHOW : ExportTimestamp.HIDE,
+              })
+            }
+          >
+            <Stack gap={4}>
+              <Radio
+                value="hide"
+                label={
+                  <FormattedMessage
+                    id="config.export_timestamp.HIDE"
+                    defaultMessage="hide"
+                  />
+                }
+              />
+              <Radio
+                value="show"
+                label={
+                  <FormattedMessage
+                    id="config.export_timestamp.SHOW"
+                    defaultMessage="show"
+                  />
+                }
+              />
+            </Stack>
+          </Radio.Group>
+        </div>
 
         <div className="item" style={{padding: '0 15px 0 25px'}}>
           <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>

@@ -186,5 +186,10 @@
   "error.GOOGLE_DRIVE_NOT_CONFIGURED": "La integración con Google Drive no está configurada.",
   "banner.v4_notice": "Estás usando el nuevo visor Topola 4. Si encuentras algún problema, {link}.",
   "banner.switch_to_v3": "cambia a la versión anterior (v3)",
-  "banner.dismiss": "Cerrar aviso"
+  "banner.dismiss": "Cerrar aviso",
+  "config.export_timestamp": "Marca de tiempo al exportar",
+  "config.export_timestamp.HIDE": "ocultar",
+  "config.export_timestamp.SHOW": "mostrar",
+  "export.generated_on": "Generado el: {timestamp}",
+  "export.data_updated": "Datos actualizados: {date}"
 }
