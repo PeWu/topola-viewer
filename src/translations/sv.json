@@ -171,5 +171,14 @@
   "google_auth.cancel": "Avbryt",
   "google_auth.grant_button": "Bevilja åtkomst och välj fil",
   "google_auth.switch_account_button": "Byt konto",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integrationen är inte konfigurerad."
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integrationen är inte konfigurerad.",
+  "chart_key.title": "Vad betyder linjerna?",
+  "chart_key.solid": "Heldragen: förälder och barn, eller ramen runt en ruta",
+  "chart_key.marriage": "Prickad mellan rutor: samma person med en annan partner",
+  "chart_key.quay2": "Sekundär källa, till exempel nedtecknad i efterhand",
+  "chart_key.quay1": "Tveksam källa",
+  "chart_key.quay0": "Opålitlig källa eller uppskattning (rutan är även blekare)",
+  "chart_key.quay_note": "Källkvaliteten kommer från filen (QUAY). En heldragen linje kan också betyda att ingen kvalitet är angiven.",
+  "chart_key.color_sex": "Färgen visar personens kön.",
+  "chart_key.color_generation": "Samma färg betyder samma generation."
 }
