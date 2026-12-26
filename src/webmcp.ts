@@ -17,7 +17,7 @@ import {
   INSPECT_INDI,
   SEARCH_INDI,
 } from './webmcp_definitions';
-import {WebMcpTool} from './webmcp_types';
+import {ModelContext, WebMcpTool} from './webmcp_types';
 
 // Maximum generational lookup depth exposed to the assistant to maintain response latency.
 const MAX_GENERATIONS = 5;
@@ -72,6 +72,17 @@ function textMcpResponse(text: string) {
   };
 }
 
+/**
+ * Chrome exposes the API on document.modelContext; earlier previews and polyfills use
+ * navigator.modelContext.
+ */
+function getModelContext(): ModelContext | undefined {
+  return (
+    (typeof document !== 'undefined' ? document.modelContext : undefined) ??
+    (typeof navigator !== 'undefined' ? navigator.modelContext : undefined)
+  );
+}
+
 export class WebMcpBridge {
   private detailIndi: string | null = null;
   private searchIndex: SearchIndex | null = null;
@@ -79,7 +90,10 @@ export class WebMcpBridge {
   private indiMap: Map<string, PersonRecord> = new Map();
   private famMap: Map<string, FamilyRecord> = new Map();
   private setSelectionCallback: ((id: string) => void) | null = null;
-  private toolsRegistered = false;
+  private registration?: {
+    modelContext: ModelContext;
+    controller: AbortController;
+  };
 
   /** Returns the full details of the currently selected person. */
   private async handleGetSelectedPerson() {
@@ -376,26 +390,28 @@ export class WebMcpBridge {
 
   /** Registers standard tools for the LLM research copilot features. */
   public registerTools(): void {
-    if (this.toolsRegistered || !navigator.modelContext) {
+    const modelContext = getModelContext();
+    if (this.registration || !modelContext) {
       return;
     }
 
-    const modelContext = navigator.modelContext;
-
+    const controller = new AbortController();
     this.getTools().forEach((tool) => {
-      modelContext.registerTool(tool);
+      modelContext.registerTool(tool, {signal: controller.signal});
     });
-    this.toolsRegistered = true;
+    this.registration = {modelContext, controller};
   }
 
   /** Unregisters tools to prevent collision side-effects and cleanup. */
   public unregisterTools(): void {
-    if (!this.toolsRegistered || !navigator.modelContext) {
+    if (!this.registration) {
       return;
     }
-    const modelContext = navigator.modelContext;
-    const unregister = modelContext.unregisterTool;
-    if (typeof unregister === 'function') {
+    const {modelContext, controller} = this.registration;
+    // Aborting the signal removes the tools; unregisterTool covers polyfills that predate it.
+    controller.abort();
+    const unregister = modelContext.unregisterTool?.bind(modelContext);
+    if (unregister) {
       this.getTools().forEach((tool) => {
         try {
           unregister(tool.name);
@@ -404,6 +420,6 @@ export class WebMcpBridge {
         }
       });
     }
-    this.toolsRegistered = false;
+    this.registration = undefined;
   }
 }
