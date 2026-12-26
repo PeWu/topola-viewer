@@ -13,11 +13,14 @@ export interface WebMcpTool extends ToolDefinition {
 }
 
 export interface ModelContext {
-  registerTool(tool: WebMcpTool): void;
+  registerTool(tool: WebMcpTool, options?: {signal?: AbortSignal}): void;
   unregisterTool?(name: string): void;
 }
 
 declare global {
+  interface Document {
+    modelContext?: ModelContext;
+  }
   interface Navigator {
     modelContext?: ModelContext;
   }
