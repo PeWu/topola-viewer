@@ -1,8 +1,8 @@
 import {Blob, Buffer} from 'buffer';
 import {zipSync} from 'fflate';
 import {readFileSync} from 'fs';
-import {describe, expect, it, vi} from 'vitest';
-import {loadFile} from './load_data';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {loadFile, loadFromUrl} from './load_data';
 
 describe('loadFile', () => {
   global.URL.createObjectURL = vi.fn();
@@ -52,5 +52,48 @@ describe('loadFile', () => {
     const blob = new Blob([file]) as globalThis.Blob;
     const {images} = await loadFile(blob);
     expect(Array.from(images.keys())).toEqual(['bilder/åsa.jpg']);
+  });
+});
+
+describe('loadFromUrl', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('resolves relative image paths against the GEDCOM directory', async () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 5.5.1',
+      '0 @I1@ INDI',
+      '1 NAME John /Doe/',
+      '1 SEX M',
+      '1 OBJE',
+      '2 FORM jpg',
+      '2 FILE pics/photo.jpg',
+      '1 FAMS @F1@',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '0 TRLR',
+    ].join('\n');
+    const blob = new Blob([gedcom]) as unknown as globalThis.Blob;
+    vi.stubGlobal('window', {
+      fetch: vi.fn(async () => ({
+        status: 200,
+        statusText: 'OK',
+        blob: async () => blob,
+      })),
+      location: {href: 'https://viewer.example/view'},
+    });
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => null,
+      setItem: vi.fn(),
+    });
+
+    const data = await loadFromUrl('https://grandafamilio.ru/f/my.ged', false);
+    expect(data.chartData.indis[0].images?.[0]?.url).toBe(
+      'https://grandafamilio.ru/f/pics/photo.jpg',
+    );
+    expect(data.imageBaseUrl).toBe('https://grandafamilio.ru/f/');
   });
 });

@@ -30,3 +30,6 @@ validation and context safety before writing code, doing so is optional.
 - **[PROBERS_DESIGN.md](PROBERS_DESIGN.md)**: Live prober smoke tests against
   deployed GitHub Pages, WikiTree URLs, and local Docker container, covering
   WikiTree API, CORS proxy, GEDCOM-from-URL, and Docker build paths.
+- **[RELATIVE_IMAGE_PATHS_DESIGN.md](RELATIVE_IMAGE_PATHS_DESIGN.md)**:
+  Resolving relative `FILE` media paths for URL-loaded trees against the GEDCOM
+  directory while keeping raw entries and GEDZIP image maps intact.

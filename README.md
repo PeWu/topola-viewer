@@ -78,6 +78,24 @@ The resulting `family.gdz` file can be loaded via "Load from file", loaded from
 a URL, or mounted into a Docker container (see
 [Docker Container Deployment](#docker-container-deployment)).
 
+### Images for trees loaded from a URL
+
+When a `.ged` file is loaded from a URL (through the `url` parameter,
+`VITE_STATIC_URL`, or the `topola-static-url` meta tag), relative `FILE` paths
+such as `pics/photo.jpg` are resolved against the directory containing the
+GEDCOM file. Place the GEDCOM and its media folder together, for example:
+
+```
+tree/
+├── my.ged
+└── pics/
+    └── photo.jpg
+```
+
+Root-relative paths like `/pics/photo.jpg` resolve against the site root, and
+absolute `http(s)://` URLs are used as-is. The location of the viewer itself
+does not affect how photos are resolved.
+
 ## Integrations
 
 Topola Genealogy Viewer is being integrated into more and more Web and desktop

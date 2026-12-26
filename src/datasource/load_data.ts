@@ -38,8 +38,14 @@ async function prepareData(
   images?: Map<string, string>,
   onProgress?: (status: string) => void,
   useSessionCache = true,
+  imageBaseUrl?: string,
 ): Promise<TopolaData> {
-  const data = await convertGedcom(gedcom, images || new Map(), onProgress);
+  const data = await convertGedcom(
+    gedcom,
+    images || new Map(),
+    onProgress,
+    imageBaseUrl,
+  );
   if (useSessionCache && (!images || images.size === 0)) {
     if (gedcom.length <= SESSION_CACHE_GEDCOM_LIMIT) {
       const dataToSerialize = {...data};
@@ -155,10 +161,18 @@ export async function loadAndPrepareFile(
   blob: Blob,
   cacheId: string,
   onProgress?: (status: string) => void,
+  imageBaseUrl?: string,
 ): Promise<TopolaData> {
   const {gedcom, images} = await loadFile(blob);
   try {
-    return await prepareData(gedcom, cacheId, images, onProgress);
+    return await prepareData(
+      gedcom,
+      cacheId,
+      images,
+      onProgress,
+      true,
+      imageBaseUrl,
+    );
   } catch (error) {
     revokeObjectUrls(images);
     throw error;
@@ -200,7 +214,22 @@ export async function loadFromUrl(
     throw new Error(response.statusText);
   }
 
-  return loadAndPrepareFile(await response.blob(), url, onProgress);
+  // Resolve relative image paths (e.g. `FILE pics/photo.jpg`) against the
+  // directory containing the GEDCOM URL, so the tree (GEDCOM + images) can be
+  // moved as a self-contained bundle independent of where the app is hosted.
+  let imageBaseUrl: string | undefined;
+  try {
+    imageBaseUrl = new URL('.', new URL(url, window.location.href)).href;
+  } catch (e) {
+    console.warn('Failed to determine image base URL: ' + e);
+  }
+
+  return loadAndPrepareFile(
+    await response.blob(),
+    url,
+    onProgress,
+    imageBaseUrl,
+  );
 }
 
 /** Loads GEDCOM data from the cache or the in-memory store by its hash. */
