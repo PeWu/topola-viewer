@@ -8,6 +8,7 @@ import {
   downloadSvg,
   printChart,
 } from '../chart/chart_export';
+import {ChartKey} from '../chart/chart_key';
 import {ChartType} from '../chart/chart_types';
 import {ErrorMessage, ErrorPopup} from '../components/error_display';
 import {ProgressPill} from '../components/progress_pill';
@@ -153,7 +154,7 @@ export function ViewPage() {
         />
       );
     }
-    return (
+    const chart = (
       <Chart
         data={data.chartData}
         selection={selection}
@@ -175,6 +176,14 @@ export function ViewPage() {
         expandAllRequest={expandAllRequest}
         onFirstRender={() => setLoadingStatus('')}
       />
+    );
+    const showKey =
+      chartType === ChartType.Hourglass || chartType === ChartType.Relatives;
+    return (
+      <>
+        {chart}
+        {showKey ? <ChartKey colors={config.color} /> : null}
+      </>
     );
   }
 
