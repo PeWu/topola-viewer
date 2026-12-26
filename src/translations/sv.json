@@ -174,7 +174,7 @@
   "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integrationen är inte konfigurerad.",
   "banner.dismiss": "Stäng meddelandet",
   "banner.switch_to_v3": "byt till den tidigare versionen (v3)",
-  "banner.v4_notice": "Du använder den nya Topola 4-visaren. Om du får problem kan du {link}.",
+  "banner.v4_notice": "Du använder den nya Topola 4-visaren. Om du får problem, {link}.",
   "config.colorTarget": "Färgstil",
   "config.colorTarget.background": "bakgrund",
   "config.colorTarget.frame": "ram",
