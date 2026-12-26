@@ -5,8 +5,10 @@ import lunrFr from 'lunr-languages/lunr.fr';
 import lunrIt from 'lunr-languages/lunr.it';
 import lunrRu from 'lunr-languages/lunr.ru';
 import lunrStemmer from 'lunr-languages/lunr.stemmer.support';
+import {GedcomEntry} from 'parse-gedcom';
 import {FamilyRecord, ModelData, PersonRecord} from 'topola/model';
 import {idToFamMap, idToIndiMap} from '../util/gedcom_util';
+import {getSearchName, SearchName} from './search_name';
 
 lunrStemmer(lunr);
 lunrDe(lunr);
@@ -19,6 +21,9 @@ const MAX_RESULTS = 8;
 export interface SearchResult {
   id: string;
   indi: PersonRecord;
+  /** The name to show, which is the birth name. */
+  name: string;
+  marriedNames: string[];
 }
 
 export interface SearchIndex {
@@ -60,8 +65,12 @@ class LunrSearchIndex implements SearchIndex {
   private index!: lunr.Index;
   private indiMap: Map<string, PersonRecord>;
   private famMap: Map<string, FamilyRecord>;
+  private names = new Map<string, SearchName>();
 
-  constructor(data: ModelData) {
+  constructor(
+    data: ModelData,
+    private gedcomIndis: {[id: string]: GedcomEntry},
+  ) {
     this.indiMap = idToIndiMap(data);
     this.famMap = idToFamMap(data);
   }
@@ -82,11 +91,16 @@ class LunrSearchIndex implements SearchIndex {
       this.field('id');
       this.field('name', {boost: 10});
       this.field('normalizedName', {boost: 8});
+      this.field('marriedName', {boost: 8});
+      this.field('normalizedMarriedName', {boost: 6});
       this.field('spouseLastName', {boost: 2});
       this.field('normalizedSpouseLastName', {boost: 2});
 
       self.indiMap.forEach((indi) => {
-        const name = [indi.firstName, indi.lastName].join(' ');
+        const searchName = getSearchName(indi, self.gedcomIndis[indi.id]);
+        self.names.set(indi.id, searchName);
+        const name = searchName.name;
+        const marriedName = searchName.marriedNames.join(' ');
         const spouseLastName = getHusbandLastName(
           indi,
           self.indiMap,
@@ -96,6 +110,8 @@ class LunrSearchIndex implements SearchIndex {
           id: indi.id,
           name,
           normalizedName: normalize(name),
+          marriedName,
+          normalizedMarriedName: normalize(marriedName),
           spouseLastName,
           normalizedSpouseLastName: normalize(spouseLastName),
         });
@@ -152,13 +168,20 @@ class LunrSearchIndex implements SearchIndex {
           id: result.ref,
           firstName: 'INDI NOT FOUND',
         },
+        ...(this.names.get(result.ref) || {
+          name: 'INDI NOT FOUND',
+          marriedNames: [],
+        }),
       }));
   }
 }
 
 /** Builds a search index from data. */
-export function buildSearchIndex(data: ModelData): SearchIndex {
-  const index = new LunrSearchIndex(data);
+export function buildSearchIndex(
+  data: ModelData,
+  gedcomIndis: {[id: string]: GedcomEntry} = {},
+): SearchIndex {
+  const index = new LunrSearchIndex(data, gedcomIndis);
   index.initialize();
   return index;
 }

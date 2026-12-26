@@ -10,8 +10,13 @@ import {
   unregisterSearchInput,
 } from './use_search_shortcut';
 
-function getNameLine(result: SearchResult) {
-  const name = [result.indi.firstName, result.indi.lastName].join(' ').trim();
+function getNameLine(result: SearchResult, currentIntl: IntlShape) {
+  const name = result.marriedNames.length
+    ? currentIntl.formatMessage(
+        {id: 'menu.search.married', defaultMessage: '{name} (m. {married})'},
+        {name: result.name, married: result.marriedNames.join(', ')},
+      )
+    : result.name;
   if (result.id.length > 8) {
     return name;
   }
@@ -143,7 +148,7 @@ export const SearchBar = React.memo(function SearchBar(props: Props) {
                         color: 'rgba(0, 0, 0, 0.87)',
                       }}
                     >
-                      {getNameLine(result)}
+                      {getNameLine(result, intl)}
                     </div>
                     <div
                       style={{

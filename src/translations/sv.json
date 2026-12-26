@@ -23,6 +23,7 @@
   "menu.github": "Projekt på GitHub-webbplats",
   "menu.search.placeholder": "Sök person",
   "menu.search.no_results": "Inga resultat",
+  "menu.search.married": "{name} (g. {married})",
   "intro.title": "Topola Genealogi",
   "intro.description": "Med Topola Genealogi kan du bläddra i stamträdet på ett interaktivt sätt.",
   "intro.instructions": "Klicka på Öppna fil eller Öppna URL för att ladda en GEDCOM-fil. De flesta genealogiprogam har en GEDCOM-exportfunktion.",

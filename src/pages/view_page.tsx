@@ -235,6 +235,7 @@ export function ViewPage() {
       <ProgressPill loadingStatus={loadingStatus} state={state} />
       <TopBar
         data={data?.chartData}
+        gedcomIndis={data?.gedcom.indis}
         allowAllRelativesChart={sourceSpec?.source !== DataSourceEnum.WIKITREE}
         allowPrintAndDownload={chartType !== ChartType.Donatso}
         showingChart={
