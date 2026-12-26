@@ -171,5 +171,20 @@
   "google_auth.cancel": "Avbryt",
   "google_auth.grant_button": "Bevilja åtkomst och välj fil",
   "google_auth.switch_account_button": "Byt konto",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integrationen är inte konfigurerad."
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integrationen är inte konfigurerad.",
+  "banner.dismiss": "Stäng meddelandet",
+  "banner.switch_to_v3": "byt till den tidigare versionen (v3)",
+  "banner.v4_notice": "Du använder den nya Topola 4-visaren. Om du får problem kan du {link}.",
+  "config.colorTarget": "Färgstil",
+  "config.colorTarget.background": "bakgrund",
+  "config.colorTarget.frame": "ram",
+  "config.colorTarget.name": "namn",
+  "config.font": "Typsnitt",
+  "menu.search.placeholder_with_shortcut": "Sök person (tryck '/')",
+  "menu.transit": "Linjekarta (experimentell)",
+  "transit.marriage": "Äktenskap",
+  "transit.other_marriage": "Ett annat äktenskap för samma person",
+  "transit.person": "Person",
+  "transit.title": "Släktens linjekarta",
+  "transit.zone": "Zon {zone}"
 }
