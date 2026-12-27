@@ -190,6 +190,6 @@
   "config.export_timestamp": "Tijdstempel bij export",
   "config.export_timestamp.HIDE": "verbergen",
   "config.export_timestamp.SHOW": "tonen",
-  "export.generated_on": "Gegenereerd op: {timestamp}",
+  "export.generated_on": "Gegenereerd met Topola Genealogy op {timestamp}",
   "export.data_updated": "Gegevens bijgewerkt: {date}"
 }

@@ -190,6 +190,6 @@
   "config.export_timestamp": "Marca de tiempo al exportar",
   "config.export_timestamp.HIDE": "ocultar",
   "config.export_timestamp.SHOW": "mostrar",
-  "export.generated_on": "Generado el: {timestamp}",
+  "export.generated_on": "Generado por Topola Genealogy el {timestamp}",
   "export.data_updated": "Datos actualizados: {date}"
 }

@@ -176,6 +176,6 @@
   "config.export_timestamp": "Časové razítko exportu",
   "config.export_timestamp.HIDE": "skrýt",
   "config.export_timestamp.SHOW": "zobrazit",
-  "export.generated_on": "Vygenerováno: {timestamp}",
+  "export.generated_on": "Vygenerováno v Topola Genealogy: {timestamp}",
   "export.data_updated": "Data aktualizována: {date}"
 }

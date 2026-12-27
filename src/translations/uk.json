@@ -190,6 +190,6 @@
   "config.export_timestamp": "Позначка часу при експорті",
   "config.export_timestamp.HIDE": "приховати",
   "config.export_timestamp.SHOW": "показати",
-  "export.generated_on": "Згенеровано: {timestamp}",
+  "export.generated_on": "Згенеровано в Topola Genealogy: {timestamp}",
   "export.data_updated": "Дані оновлено: {date}"
 }

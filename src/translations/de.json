@@ -176,6 +176,6 @@
   "config.export_timestamp": "Zeitstempel beim Export",
   "config.export_timestamp.HIDE": "verbergen",
   "config.export_timestamp.SHOW": "anzeigen",
-  "export.generated_on": "Erstellt am: {timestamp}",
+  "export.generated_on": "Erstellt mit Topola Genealogy am {timestamp}",
   "export.data_updated": "Datenstand: {date}"
 }

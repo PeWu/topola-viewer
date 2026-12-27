@@ -190,6 +190,6 @@
   "config.export_timestamp": "Exportálás időbélyege",
   "config.export_timestamp.HIDE": "elrejtés",
   "config.export_timestamp.SHOW": "megjelenítés",
-  "export.generated_on": "Létrehozva: {timestamp}",
+  "export.generated_on": "Létrehozva: Topola Genealogy, {timestamp}",
   "export.data_updated": "Adatok frissítve: {date}"
 }

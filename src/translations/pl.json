@@ -187,6 +187,6 @@
   "config.export_timestamp": "Znacznik czasu eksportu",
   "config.export_timestamp.HIDE": "ukryj",
   "config.export_timestamp.SHOW": "pokaż",
-  "export.generated_on": "Wygenerowano: {timestamp}",
+  "export.generated_on": "Wygenerowano w Topola Genealogy: {timestamp}",
   "export.data_updated": "Aktualizacja danych: {date}"
 }

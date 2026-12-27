@@ -190,6 +190,6 @@
   "config.export_timestamp": "Tidsstämpel vid export",
   "config.export_timestamp.HIDE": "dölj",
   "config.export_timestamp.SHOW": "visa",
-  "export.generated_on": "Skapad: {timestamp}",
+  "export.generated_on": "Skapad med Topola Genealogy: {timestamp}",
   "export.data_updated": "Data uppdaterad: {date}"
 }

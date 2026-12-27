@@ -190,6 +190,6 @@
   "config.export_timestamp": "Viennin aikaleima",
   "config.export_timestamp.HIDE": "piilota",
   "config.export_timestamp.SHOW": "näytä",
-  "export.generated_on": "Luotu: {timestamp}",
+  "export.generated_on": "Luotu Topola Genealogylla: {timestamp}",
   "export.data_updated": "Tiedot päivitetty: {date}"
 }
