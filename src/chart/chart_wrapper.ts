@@ -16,6 +16,7 @@ import {
   ChartConfig,
   ClickInfo,
   createChart,
+  createDefaultLinkLayer,
   LayoutNode,
   LayoutResult,
   Slot,
@@ -52,6 +53,7 @@ import {
   Titles,
 } from '../sidepanel/config/config';
 import {ChartProps, ChartType} from './chart_types';
+import {createOriginLayer} from './origin_layer';
 import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 
 /** How much to zoom when using the +/- buttons. */
@@ -394,6 +396,26 @@ export class ChartWrapper {
   };
 
   private buildConfig(
+    props: ChartProps,
+    graph: ModelGraph,
+    intl: IntlShape,
+    animate: boolean,
+  ): ChartConfig<ViewerChartTheme> {
+    const config = this.buildLookConfig(props, graph, intl, animate);
+    if (!props.originGroups) {
+      return config;
+    }
+    return {
+      ...config,
+      // Last, to be painted over the background of the look.
+      layers: [
+        ...(config.layers ?? [createDefaultLinkLayer<ViewerChartTheme>()]),
+        createOriginLayer<ViewerChartTheme>(props.originGroups),
+      ],
+    };
+  }
+
+  private buildLookConfig(
     props: ChartProps,
     graph: ModelGraph,
     intl: IntlShape,

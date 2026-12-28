@@ -6,6 +6,7 @@ import {
   getGenerationsDown,
   getGenerationsUp,
   Occupations,
+  Origins,
   Titles,
 } from './config';
 
@@ -24,6 +25,7 @@ describe('configToArgs', () => {
       ...DEFALUT_CONFIG,
       occupations: Occupations.SHOW,
       titles: Titles.SHOW,
+      origins: Origins.CITY,
       generationsUp: GenerationLimit.LIMITED,
       generationsUpCount: 4,
       generationsDown: GenerationLimit.LIMITED,

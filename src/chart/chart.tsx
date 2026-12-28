@@ -1,7 +1,8 @@
 import {useEffect, useMemo, useRef} from 'react';
 import {useIntl} from 'react-intl';
-import {PlaceDisplay} from '../sidepanel/config/config';
+import {Origins, PlaceDisplay} from '../sidepanel/config/config';
 import {Media} from '../util/media';
+import {groupByOrigin} from '../util/origin_util';
 import {DEFAULT_PLACE_DISPLAY_COUNT, shortenPlace} from '../util/place_util';
 import {usePrevious} from '../util/previous-hook';
 import {ChartProps} from './chart_types';
@@ -49,6 +50,16 @@ export function Chart(props: ChartProps) {
     };
   }, [props.data, placeDisplay, placeCount]);
 
+  // From the full places, whatever the chart displays of them.
+  const origins = props.origins ?? Origins.NONE;
+  const originGroups = useMemo(
+    () =>
+      origins === Origins.NONE
+        ? undefined
+        : groupByOrigin(props.data.indis, origins),
+    [props.data, origins],
+  );
+
   useEffect(() => {
     const wrapper = chartWrapper.current;
     return () => {
@@ -57,7 +68,11 @@ export function Chart(props: ChartProps) {
   }, []);
 
   useEffect(() => {
-    const propsWithProcessedData: ChartProps = {...props, data: processedData};
+    const propsWithProcessedData: ChartProps = {
+      ...props,
+      data: processedData,
+      originGroups,
+    };
     if (prevProps) {
       // Collapsed branches are kept when settings change, but not when
       // expanding all branches or loading another tree.
@@ -78,6 +93,7 @@ export function Chart(props: ChartProps) {
         props.titles !== prevProps.titles ||
         props.placeDisplay !== prevProps.placeDisplay ||
         props.placeCount !== prevProps.placeCount ||
+        props.origins !== prevProps.origins ||
         intl.locale !== prevLocale;
       const limitsChanged =
         props.generationsUp !== prevProps.generationsUp ||

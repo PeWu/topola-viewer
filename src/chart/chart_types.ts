@@ -5,11 +5,13 @@ import {
   ChartColors,
   Ids,
   Occupations,
+  Origins,
   PlaceDisplay,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
 import {IndiInfo} from '../util/gedcom_util';
+import {OriginGroups} from '../util/origin_util';
 
 export type {IndiInfo};
 
@@ -38,6 +40,9 @@ export interface ChartProps {
   titles?: Titles;
   placeDisplay?: PlaceDisplay;
   placeCount?: number;
+  origins?: Origins;
+  /** People grouped as `origins` tells, set by the `Chart` component. */
+  originGroups?: OriginGroups;
   /** Generations shown above the selected person (undefined: all). */
   generationsUp?: number;
   /** Generations shown below the selected person (undefined: all). */
