@@ -134,6 +134,7 @@
   "config.origins.NONE": "скриване",
   "config.origins.CITY": "по град",
   "config.origins.DEPARTMENT": "по департамент",
+  "config.origins.areas": "площи на фона (изглед пясъчен часовник)",
   "config.places": "Места",
   "config.places.FULL": "пълно",
   "config.places.SHORT": "съкратено",

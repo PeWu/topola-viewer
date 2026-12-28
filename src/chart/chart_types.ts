@@ -41,6 +41,8 @@ export interface ChartProps {
   placeDisplay?: PlaceDisplay;
   placeCount?: number;
   origins?: Origins;
+  /** Whether origins are drawn as areas, in the hourglass chart. */
+  originAreas?: boolean;
   /** People grouped as `origins` tells, set by the `Chart` component. */
   originGroups?: OriginGroups;
   /** Generations shown above the selected person (undefined: all). */

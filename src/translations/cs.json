@@ -134,6 +134,7 @@
   "config.origins.NONE": "skrýt",
   "config.origins.CITY": "podle města",
   "config.origins.DEPARTMENT": "podle departementu",
+  "config.origins.areas": "plochy na pozadí (zobrazení přesýpacích hodin)",
   "config.places": "Místa",
   "config.places.FULL": "plný",
   "config.places.SHORT": "zkrácený",

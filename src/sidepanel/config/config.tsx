@@ -1,4 +1,4 @@
-import {Button, Radio, Stack, Text, Tooltip} from '@mantine/core';
+import {Button, Checkbox, Radio, Stack, Text, Tooltip} from '@mantine/core';
 import {ParsedQuery} from 'query-string';
 import {ReactNode} from 'react';
 import {FormattedMessage} from 'react-intl';
@@ -148,6 +148,7 @@ export interface Config {
   occupations: Occupations;
   titles: Titles;
   origins: Origins;
+  originAreas: boolean;
   generationsUp: GenerationLimit;
   generationsUpCount: number;
   generationsDown: GenerationLimit;
@@ -165,6 +166,7 @@ export const DEFALUT_CONFIG: Config = {
   occupations: Occupations.HIDE,
   titles: Titles.HIDE,
   origins: Origins.NONE,
+  originAreas: false,
   generationsUp: GenerationLimit.ALL,
   generationsUpCount: DEFAULT_GENERATION_LIMIT_COUNT,
   generationsDown: GenerationLimit.ALL,
@@ -260,6 +262,7 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
       OCCUPATIONS_ARG.get(getParam('o') ?? '') ?? DEFALUT_CONFIG.occupations,
     titles: TITLES_ARG.get(getParam('t') ?? '') ?? DEFALUT_CONFIG.titles,
     origins: ORIGINS_ARG.get(getParam('og') ?? '') ?? DEFALUT_CONFIG.origins,
+    originAreas: getParam('oa') === 's',
     generationsUp:
       generationsUp !== undefined
         ? GenerationLimit.LIMITED
@@ -315,6 +318,7 @@ export function configToArgs(config: Config): ParsedQuery {
     config.origins !== DEFALUT_CONFIG.origins
       ? (ORIGINS_ARG_INVERSE.get(config.origins) ?? null)
       : null;
+  result.oa = config.originAreas ? 's' : null;
   result.gu =
     config.generationsUp === GenerationLimit.LIMITED
       ? String(config.generationsUpCount)
@@ -812,6 +816,21 @@ export function ConfigPanel(props: {
               />
             </Stack>
           </Radio.Group>
+          {props.config.origins !== Origins.NONE && (
+            <Checkbox
+              mt={8}
+              checked={props.config.originAreas}
+              onChange={(e) =>
+                props.onChange({originAreas: e.currentTarget.checked})
+              }
+              label={
+                <FormattedMessage
+                  id="config.origins.areas"
+                  defaultMessage="background areas (hourglass view)"
+                />
+              }
+            />
+          )}
         </div>
 
         <GenerationLimitItem

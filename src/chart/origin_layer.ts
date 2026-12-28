@@ -93,6 +93,8 @@ function legendBox(
  */
 export function createOriginLayer<TTheme extends CoreTheme>(
   origins: OriginGroups,
+  /** Fills the space between parents and children, instead of tracing links. */
+  areas = false,
 ): Layer<TTheme> {
   const measureLabel = (
     measurer: Parameters<NonNullable<Layer['getBounds']>>[1]['measurer'],
@@ -168,41 +170,78 @@ export function createOriginLayer<TTheme extends CoreTheme>(
 
         // One translucent group per origin: overlapping shapes merge into one.
         const shapes = svgEl(artwork, 'g', {opacity: OPACITY});
+        const boxOf = (node: LayoutNode, id: string) => {
+          const box =
+            node.regions.find((r) => r.kind === 'person' && r.id === id) ??
+            node.bounds;
+          return {
+            left: node.x + box.x - PADDING,
+            right: node.x + box.x + box.width + PADDING,
+            top: node.y + box.y - PADDING,
+            bottom: node.y + box.y + box.height + PADDING,
+          };
+        };
+        // Every shape is drawn clockwise, so that overlaps stay filled.
         let area = '';
         for (const node of layout.nodes) {
           for (const id of [node.indiId, node.spouseId]) {
-            if (!isMember(id)) {
-              continue;
+            if (id && isMember(id)) {
+              const box = boxOf(node, id);
+              area += `M${box.left} ${box.top}H${box.right}V${box.bottom}H${box.left}Z`;
             }
-            const box =
-              node.regions.find((r) => r.kind === 'person' && r.id === id) ??
-              node.bounds;
-            const x = node.x + box.x - PADDING;
-            const y = node.y + box.y - PADDING;
-            area += `M${x} ${y}h${box.width + 2 * PADDING}v${box.height + 2 * PADDING}h${-box.width - 2 * PADDING}z`;
           }
         }
-        svgEl(shapes, 'path', {d: area, fill: paint});
 
+        const tracedLinks: string[] = [];
         for (const link of layout.links) {
           const parents = nodesById.get(link.fromNodeId);
+          const child = nodesById.get(link.toNodeId);
+          const childId = link.childIndiId;
           if (
             link.kind !== 'parentChild' ||
-            !isMember(link.childIndiId) ||
-            !(isMember(parents?.indiId) || isMember(parents?.spouseId))
+            !parents ||
+            !child ||
+            !childId ||
+            !isMember(childId)
           ) {
             continue;
           }
-          const points = route(link);
-          if (points.length > 0) {
-            svgEl(shapes, 'path', {
-              d: `M${points.map((p) => `${p.x} ${p.y}`).join('L')}`,
-              stroke: paint,
-              'stroke-width': LINK_WIDTH,
-              'stroke-linejoin': 'round',
-              fill: 'none',
-            });
+          const members = [parents.indiId, parents.spouseId].filter(
+            (id): id is string => id !== undefined && isMember(id),
+          );
+          if (members.length === 0) {
+            continue;
           }
+          if (areas) {
+            // A trapezoid from the parents down to the child.
+            const boxes = members.map((id) => boxOf(parents, id));
+            const left = Math.min(...boxes.map((box) => box.left));
+            const right = Math.max(...boxes.map((box) => box.right));
+            const bottom = Math.max(...boxes.map((box) => box.bottom));
+            const to = boxOf(child, childId);
+            area += `M${left} ${bottom}H${right}L${to.right} ${to.top}H${to.left}Z`;
+          } else {
+            const points = route(link);
+            if (points.length > 0) {
+              tracedLinks.push(
+                `M${points.map((p) => `${p.x} ${p.y}`).join('L')}`,
+              );
+            }
+          }
+        }
+
+        if (areas) {
+          svgEl(shapes, 'path', {d: area, fill: color, 'fill-opacity': 0.3});
+        }
+        svgEl(shapes, 'path', {d: area, fill: paint});
+        for (const d of tracedLinks) {
+          svgEl(shapes, 'path', {
+            d,
+            stroke: paint,
+            'stroke-width': LINK_WIDTH,
+            'stroke-linejoin': 'round',
+            fill: 'none',
+          });
         }
       });
 

@@ -145,6 +145,7 @@
   "config.origins.NONE": "piilota",
   "config.origins.CITY": "kaupungin mukaan",
   "config.origins.DEPARTMENT": "departementin mukaan",
+  "config.origins.areas": "taustan alueet (tiimalasinäkymä)",
   "config.places": "Paikat",
   "config.places.FULL": "täydet",
   "config.places.SHORT": "lyhyet",

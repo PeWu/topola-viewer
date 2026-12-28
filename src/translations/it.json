@@ -134,6 +134,7 @@
   "config.origins.NONE": "nascondi",
   "config.origins.CITY": "per città",
   "config.origins.DEPARTMENT": "per dipartimento",
+  "config.origins.areas": "aree di sfondo (vista a clessidra)",
   "config.places": "Luoghi",
   "config.places.FULL": "completo",
   "config.places.SHORT": "abbreviato",

@@ -26,6 +26,7 @@ describe('configToArgs', () => {
       occupations: Occupations.SHOW,
       titles: Titles.SHOW,
       origins: Origins.CITY,
+      originAreas: true,
       generationsUp: GenerationLimit.LIMITED,
       generationsUpCount: 4,
       generationsDown: GenerationLimit.LIMITED,

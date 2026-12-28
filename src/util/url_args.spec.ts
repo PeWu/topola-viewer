@@ -144,6 +144,7 @@ describe('url_args', () => {
         occupations: Occupations.HIDE,
         titles: Titles.HIDE,
         origins: Origins.NONE,
+        originAreas: false,
         generationsUp: GenerationLimit.ALL,
         generationsUpCount: 3,
         generationsDown: GenerationLimit.ALL,
@@ -305,7 +306,7 @@ describe('url_args', () => {
 
     it('parses config object from query parameters', () => {
       const args = getArguments(
-        createLocation('?c=s&ct=f&ff=Lora&i=h&s=h&p=s&pn=5&o=s&t=s&og=d'),
+        createLocation('?c=s&ct=f&ff=Lora&i=h&s=h&p=s&pn=5&o=s&t=s&og=d&oa=s'),
       );
       expect(args.config).toEqual({
         color: ChartColors.COLOR_BY_SEX,
@@ -318,6 +319,7 @@ describe('url_args', () => {
         occupations: Occupations.SHOW,
         titles: Titles.SHOW,
         origins: Origins.DEPARTMENT,
+        originAreas: true,
         generationsUp: GenerationLimit.ALL,
         generationsUpCount: 3,
         generationsDown: GenerationLimit.ALL,

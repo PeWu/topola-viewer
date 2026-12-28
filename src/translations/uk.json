@@ -145,6 +145,7 @@
   "config.origins.NONE": "приховати",
   "config.origins.CITY": "за містом",
   "config.origins.DEPARTMENT": "за департаментом",
+  "config.origins.areas": "області на тлі (вигляд «пісковий годинник»)",
   "config.places": "Місця",
   "config.places.FULL": "повні",
   "config.places.SHORT": "скорочені",

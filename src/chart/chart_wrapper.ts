@@ -410,7 +410,10 @@ export class ChartWrapper {
       // Last, to be painted over the background of the look.
       layers: [
         ...(config.layers ?? [createDefaultLinkLayer<ViewerChartTheme>()]),
-        createOriginLayer<ViewerChartTheme>(props.originGroups),
+        createOriginLayer<ViewerChartTheme>(
+          props.originGroups,
+          props.originAreas && props.chartType === ChartType.Hourglass,
+        ),
       ],
     };
   }

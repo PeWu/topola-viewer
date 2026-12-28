@@ -94,6 +94,7 @@ export function Chart(props: ChartProps) {
         props.placeDisplay !== prevProps.placeDisplay ||
         props.placeCount !== prevProps.placeCount ||
         props.origins !== prevProps.origins ||
+        props.originAreas !== prevProps.originAreas ||
         intl.locale !== prevLocale;
       const limitsChanged =
         props.generationsUp !== prevProps.generationsUp ||

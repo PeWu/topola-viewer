@@ -145,6 +145,7 @@
   "config.origins.NONE": "verbergen",
   "config.origins.CITY": "per stad",
   "config.origins.DEPARTMENT": "per departement",
+  "config.origins.areas": "achtergrondvlakken (zandloperweergave)",
   "config.places": "Plaatsen",
   "config.places.FULL": "volledig",
   "config.places.SHORT": "kort",

@@ -145,6 +145,7 @@
   "config.origins.NONE": "ukryj",
   "config.origins.CITY": "według miasta",
   "config.origins.DEPARTMENT": "według departamentu",
+  "config.origins.areas": "obszary w tle (widok klepsydry)",
   "config.places": "Miejsca",
   "config.places.FULL": "pełne",
   "config.places.SHORT": "skrócone",

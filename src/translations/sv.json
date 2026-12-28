@@ -133,6 +133,7 @@
   "config.origins.NONE": "dölj",
   "config.origins.CITY": "efter stad",
   "config.origins.DEPARTMENT": "efter departement",
+  "config.origins.areas": "bakgrundsytor (timglasvy)",
   "config.places": "Platser",
   "config.places.FULL": "fullständig",
   "config.places.SHORT": "förkortad",

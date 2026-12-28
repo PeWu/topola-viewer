@@ -145,6 +145,7 @@
   "config.origins.NONE": "ocultar",
   "config.origins.CITY": "por cidade",
   "config.origins.DEPARTMENT": "por departamento",
+  "config.origins.areas": "áreas de fundo (vista de ampulheta)",
   "config.places": "Locais",
   "config.places.FULL": "completos",
   "config.places.SHORT": "curtos",

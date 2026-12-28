@@ -145,6 +145,7 @@
   "config.origins.NONE": "elrejtés",
   "config.origins.CITY": "város szerint",
   "config.origins.DEPARTMENT": "megye szerint",
+  "config.origins.areas": "háttérfelületek (homokóra nézet)",
   "config.places": "Helyszínek",
   "config.places.FULL": "teljes",
   "config.places.SHORT": "rövid",

@@ -134,6 +134,7 @@
   "config.origins.NONE": "скрыть",
   "config.origins.CITY": "по городу",
   "config.origins.DEPARTMENT": "по департаменту",
+  "config.origins.areas": "области на фоне (вид «песочные часы»)",
   "config.places": "Места",
   "config.places.FULL": "полное",
   "config.places.SHORT": "сокращённое",
