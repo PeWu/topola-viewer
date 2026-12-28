@@ -17,6 +17,19 @@ describe('loadFile', () => {
     expect(images).toEqual(new Map());
   });
 
+  it('loads GEDCOM that is not UTF-8', async () => {
+    const file = Buffer.from(
+      '0 HEAD\n1 CHAR ANSI\n1 NOTE Mu\xf1oz\n',
+      'latin1',
+    );
+    const plain = new Blob([file]) as globalThis.Blob;
+    const zip = new Blob([
+      Buffer.from(zipSync({'test.ged': new Uint8Array(file)})),
+    ]) as globalThis.Blob;
+    expect((await loadFile(plain)).gedcom).toContain('1 NOTE Muñoz');
+    expect((await loadFile(zip)).gedcom).toContain('1 NOTE Muñoz');
+  });
+
   it('loads GEDZIP file', async () => {
     const file = zipSync({
       'test.ged': readFileSync('src/datasource/testdata/test.ged'),

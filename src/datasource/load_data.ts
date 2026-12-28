@@ -1,8 +1,9 @@
 import {Buffer} from 'buffer';
-import {strFromU8, strToU8, unzip, Unzipped} from 'fflate';
+import {strToU8, unzip, Unzipped} from 'fflate';
 import {ModelData} from 'topola/model';
 import {analyticsEvent} from '../util/analytics';
 import {TopolaError} from '../util/error';
+import {decodeGedcom} from '../util/gedcom_encoding';
 import {
   convertGedcom,
   getSoftware,
@@ -117,7 +118,7 @@ async function loadGedzip(
         if (gedcom) {
           console.warn('Multiple GEDCOM files found in zip archive.');
         } else {
-          gedcom = strFromU8(unzipped[fileName]);
+          gedcom = decodeGedcom(unzipped[fileName]);
         }
       } else {
         // Save image for later.
@@ -147,7 +148,8 @@ export async function loadFile(
   if (fileHeader === 'PK') {
     return loadGedzip(blob);
   }
-  return {gedcom: await blob.text(), images: new Map()};
+  const gedcom = decodeGedcom(new Uint8Array(await blob.arrayBuffer()));
+  return {gedcom, images: new Map()};
 }
 
 /** Parses the given file and prepares the TopolaData structure, revoking URLs on error. */
