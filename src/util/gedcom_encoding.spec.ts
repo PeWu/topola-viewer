@@ -29,6 +29,17 @@ describe('decodeGedcom()', () => {
     expect(decodeName(gedcomBytes('ANSI', 'Mu\xf1oz'))).toBe('Muñoz');
   });
 
+  it.each(['UTF-8', 'UTF8'])('keeps invalid bytes marked as %s', (char) => {
+    expect(decodeName(gedcomBytes(char, 'Mu\xf1oz'))).toBe('Mu\ufffdoz');
+  });
+
+  it('ignores a CHAR tag after the header', () => {
+    const text = '0 HEAD\n0 @I1@ INDI\n1 CHAR ANSEL\n1 NAME Mu\xf1oz\n';
+    expect(decodeName(new Uint8Array(Buffer.from(text, 'latin1')))).toBe(
+      'Muñoz',
+    );
+  });
+
   it.each(['UTF-8', 'ANSI', 'ANSEL'])('decodes UTF-8 marked as %s', (char) => {
     const text = `0 HEAD\n1 CHAR ${char}\n1 NAME Skłodowska\n`;
     expect(decodeGedcom(new TextEncoder().encode(text))).toBe(text);

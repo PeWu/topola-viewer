@@ -77,10 +77,23 @@ const ANSEL_DIACRITICS = new Map<number, string>([
   [0xfe, '\u0313'], // comma above
 ]);
 
+const ASCII_DECODER = new TextDecoder('utf-8');
+
 function decodeAnsel(bytes: Uint8Array): string {
-  const result: string[] = [];
+  const chunks: string[] = [];
+  let start = 0;
   let diacritics = '';
-  for (const byte of bytes) {
+  for (let i = 0; i < bytes.length; i++) {
+    const byte = bytes[i];
+    // Runs of ASCII are decoded together, because most of a file is ASCII.
+    if (byte < 0x80 && !diacritics) {
+      continue;
+    }
+    if (i > start) {
+      chunks.push(ASCII_DECODER.decode(bytes.subarray(start, i)));
+    }
+    start = i + 1;
+
     const diacritic = ANSEL_DIACRITICS.get(byte);
     if (diacritic) {
       // The diacritic closest to the letter comes last in ANSEL and first in
@@ -92,18 +105,26 @@ function decodeAnsel(bytes: Uint8Array): string {
       byte < 0x80
         ? String.fromCharCode(byte)
         : ANSEL_CHARACTERS.get(byte) || '\ufffd';
-    result.push(byte < 0x20 ? diacritics + character : character + diacritics);
+    chunks.push(
+      (byte < 0x20 ? diacritics + character : character + diacritics).normalize(
+        'NFC',
+      ),
+    );
     diacritics = '';
   }
-  return (result.join('') + diacritics).normalize('NFC');
+  chunks.push(ASCII_DECODER.decode(bytes.subarray(start)));
+  chunks.push(diacritics.normalize('NFC'));
+  return chunks.join('');
 }
 
 /** Returns the value of the CHAR tag in the header, e.g. "ANSEL". */
 function getDeclaredEncoding(bytes: Uint8Array): string | undefined {
-  const start = new TextDecoder('windows-1252').decode(
-    bytes.subarray(0, 65536),
-  );
-  return start.match(/^\s*1\s+CHAR\s+(\S+)/m)?.[1].toUpperCase();
+  const start = new TextDecoder('windows-1252')
+    .decode(bytes.subarray(0, 65536))
+    .trimStart();
+  const headerEnd = start.search(/[\r\n]+\s*0\s/);
+  const header = headerEnd === -1 ? start : start.slice(0, headerEnd);
+  return header.match(/^\s*1\s+CHAR\s+(\S+)/m)?.[1].toUpperCase();
 }
 
 /**
@@ -136,6 +157,7 @@ export function decodeGedcom(bytes: Uint8Array): string {
     case 'ANSEL':
       return decodeAnsel(bytes);
     case 'UTF-8':
+    case 'UTF8':
       return new TextDecoder('utf-8').decode(bytes);
     default:
       return new TextDecoder('windows-1252').decode(bytes);
