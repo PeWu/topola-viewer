@@ -183,8 +183,5 @@
   "google_auth.cancel": "Peruuta",
   "google_auth.grant_button": "Myönnä käyttöoikeus ja valitse tiedosto",
   "google_auth.switch_account_button": "Vaihda tiliä",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive -integraatiota ei ole määritetty.",
-  "banner.v4_notice": "Käytät uutta Topola 4 -katseluohjelmaa. Jos kohtaat ongelmia, {link}.",
-  "banner.switch_to_v3": "vaihda edelliseen versioon (v3)",
-  "banner.dismiss": "Sulje ilmoitus"
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive -integraatiota ei ole määritetty."
 }

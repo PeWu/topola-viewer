@@ -183,8 +183,5 @@
   "google_auth.cancel": "Cancelar",
   "google_auth.grant_button": "Conceder acesso e selecionar arquivo",
   "google_auth.switch_account_button": "Trocar de conta",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "A integração com o Google Drive não está configurada.",
-  "banner.v4_notice": "Você está usando o novo visualizador Topola 4. Se encontrar algum problema, {link}.",
-  "banner.switch_to_v3": "volte para a versão anterior (v3)",
-  "banner.dismiss": "Dispensar aviso"
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "A integração com o Google Drive não está configurada."
 }

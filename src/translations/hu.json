@@ -183,8 +183,5 @@
   "google_auth.cancel": "Mégse",
   "google_auth.grant_button": "Hozzáférés megadása és fájl kiválasztása",
   "google_auth.switch_account_button": "Fiókváltás",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "A Google Drive-integráció nincs konfigurálva.",
-  "banner.v4_notice": "Az új Topola 4 megjelenítőt használod. Ha bármilyen problémát tapasztalsz, {link}.",
-  "banner.switch_to_v3": "válts vissza az előző verzióra (v3)",
-  "banner.dismiss": "Értesítés bezárása"
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "A Google Drive-integráció nincs konfigurálva."
 }

@@ -183,8 +183,5 @@
   "google_auth.cancel": "Скасувати",
   "google_auth.grant_button": "Надати доступ і вибрати файл",
   "google_auth.switch_account_button": "Змінити обліковий запис",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Інтеграцію з Google Диском не налаштовано.",
-  "banner.v4_notice": "Ви користуєтеся новим переглядачем Topola 4. Якщо у вас виникнуть проблеми, {link}.",
-  "banner.switch_to_v3": "перейдіть до попередньої версії (v3)",
-  "banner.dismiss": "Закрити сповіщення"
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Інтеграцію з Google Диском не налаштовано."
 }

@@ -183,8 +183,5 @@
   "google_auth.cancel": "Annuleren",
   "google_auth.grant_button": "Toegang verlenen en bestand kiezen",
   "google_auth.switch_account_button": "Account wisselen",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integratie is niet geconfigureerd.",
-  "banner.v4_notice": "Je gebruikt de nieuwe Topola 4-viewer. Als je problemen ondervindt, {link}.",
-  "banner.switch_to_v3": "schakel over naar de vorige versie (v3)",
-  "banner.dismiss": "Melding sluiten"
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "Google Drive-integratie is niet geconfigureerd."
 }
