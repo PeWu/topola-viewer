@@ -93,9 +93,10 @@ export function ImmediateFamily(props: Props) {
 
   // --- Spouses and Children Block Renderer ---
   const famsEntries = entries.filter((sub) => sub.tag === 'FAMS');
-  const spousalFamilies = famsEntries.map(
-    (entry) => props.gedcom.fams[pointerToId(entry.data)],
-  );
+  // A family can be missing, e.g. "FAMS @VOID@" in GEDCOM 7.
+  const spousalFamilies = famsEntries
+    .map((entry) => props.gedcom.fams[pointerToId(entry.data)])
+    .filter((family) => !!family);
 
   const mappedFamilies = spousalFamilies.map((familyRecord) =>
     mapSpousalFamily(familyRecord, props.gedcom, props.indi),
