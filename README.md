@@ -93,6 +93,12 @@ Viewer, install
 plugin from the Gramps plugin manager. The plugin will add a _Tools->Analysis
 and Exploration->Interactive Family Tree_ menu item to Gramps.
 
+The first time you open your tree from Gramps, your browser may ask for
+permission to access other apps and services on this device. This is expected:
+Topola reads your tree directly from the temporary local server Gramps starts on
+your computer, which is what keeps your genealogy data private without uploading
+it to any external server. Click **Allow** to load your tree.
+
 Source code: https://github.com/gramps-project/addons-source/tree/master/Topola
 
 ### Webtrees

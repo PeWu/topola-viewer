@@ -183,5 +183,10 @@
   "google_auth.cancel": "Cancelar",
   "google_auth.grant_button": "Conceder acceso y seleccionar archivo",
   "google_auth.switch_account_button": "Cambiar de cuenta",
-  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "La integración con Google Drive no está configurada."
+  "error.GOOGLE_DRIVE_NOT_CONFIGURED": "La integración con Google Drive no está configurada.",
+  "loading.local_network_title": "Cargando datos desde tu computadora",
+  "loading.local_network_hint": "Es posible que tu navegador solicite permiso para acceder a otras aplicaciones y servicios en este dispositivo. Esto es normal: haz clic en Permitir para que Topola pueda leer tu árbol directamente desde tu aplicación local (como Gramps) sin subir tus datos a ningún servidor.",
+  "error.LOCAL_NETWORK_PERMISSION_DENIED": "Tu navegador bloqueó el acceso a otras aplicaciones y servicios en este dispositivo. Topola necesita este permiso para leer tu árbol directamente desde tu computadora sin subirlo. Abre la configuración del sitio desde la barra de direcciones, permite el acceso a aplicaciones en este dispositivo (o a la red local) y recarga la página.",
+  "error.LOCAL_SERVER_UNREACHABLE": "No se pudo conectar con el servidor local de tu computadora. Asegúrate de que tu aplicación de genealogía (como Gramps) siga abierta. Si tu navegador bloqueó el acceso a aplicaciones y servicios en este dispositivo, permítelo en la configuración del sitio desde la barra de direcciones e inténtalo de nuevo.",
+  "error.retry": "Intentar de nuevo"
 }

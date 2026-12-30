@@ -1,8 +1,9 @@
 import {Blob, Buffer} from 'buffer';
 import {zipSync} from 'fflate';
 import {readFileSync} from 'fs';
-import {describe, expect, it, vi} from 'vitest';
-import {loadFile} from './load_data';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {TopolaError} from '../util/error';
+import {loadFile, loadFromUrl} from './load_data';
 
 describe('loadFile', () => {
   global.URL.createObjectURL = vi.fn();
@@ -65,5 +66,89 @@ describe('loadFile', () => {
     const blob = new Blob([file]) as globalThis.Blob;
     const {images} = await loadFile(blob);
     expect(Array.from(images.keys())).toEqual(['bilder/åsa.jpg']);
+  });
+});
+
+describe('loadFromUrl local network errors', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubBrowserEnv(options: {
+    hostname: string;
+    origin: string;
+    permissionState?: PermissionState;
+  }) {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('sessionStorage', {
+      getItem: vi.fn().mockReturnValue(null),
+      setItem: vi.fn(),
+    });
+    vi.stubGlobal('window', {
+      location: {hostname: options.hostname, origin: options.origin},
+      fetch: fetchMock,
+    });
+    if (options.permissionState) {
+      vi.stubGlobal('navigator', {
+        permissions: {
+          query: vi.fn().mockResolvedValue({state: options.permissionState}),
+        },
+      });
+    } else {
+      vi.stubGlobal('navigator', {});
+    }
+    return fetchMock;
+  }
+
+  it('throws LOCAL_NETWORK_PERMISSION_DENIED when loopback permission is denied', async () => {
+    stubBrowserEnv({
+      hostname: 'pewu.github.io',
+      origin: 'https://pewu.github.io',
+      permissionState: 'denied',
+    });
+
+    await expect(
+      loadFromUrl('http://127.0.0.1:8156/', false),
+    ).rejects.toMatchObject({
+      code: 'LOCAL_NETWORK_PERMISSION_DENIED',
+    });
+    await expect(
+      loadFromUrl('http://127.0.0.1:8156/', false),
+    ).rejects.toBeInstanceOf(TopolaError);
+  });
+
+  it('throws LOCAL_SERVER_UNREACHABLE when loopback fetch fails without denied permission', async () => {
+    stubBrowserEnv({
+      hostname: 'pewu.github.io',
+      origin: 'https://pewu.github.io',
+    });
+
+    await expect(
+      loadFromUrl('http://127.0.0.1:8156/', false),
+    ).rejects.toMatchObject({
+      code: 'LOCAL_SERVER_UNREACHABLE',
+    });
+  });
+
+  it('rethrows original error for remote URLs or from loopback origins', async () => {
+    stubBrowserEnv({
+      hostname: 'pewu.github.io',
+      origin: 'https://pewu.github.io',
+      permissionState: 'denied',
+    });
+    await expect(
+      loadFromUrl('https://example.com/tree.ged', false),
+    ).rejects.toThrow('Failed to fetch');
+
+    stubBrowserEnv({
+      hostname: 'localhost',
+      origin: 'http://localhost:3000',
+      permissionState: 'denied',
+    });
+    await expect(loadFromUrl('http://127.0.0.1:8156/', false)).rejects.toThrow(
+      'Failed to fetch',
+    );
   });
 });
