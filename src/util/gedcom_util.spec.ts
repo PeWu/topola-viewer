@@ -1,3 +1,4 @@
+import {GedcomEntry} from 'parse-gedcom';
 import {ModelData} from 'topola/model';
 import {describe, expect, it} from 'vitest';
 import {
@@ -7,6 +8,7 @@ import {
   getData,
   getDescendants,
   getExidData,
+  getExidUrl,
   getFileName,
   getImageFileEntry,
   getName,
@@ -396,25 +398,97 @@ describe('Media Resolution and Utilities', () => {
   });
 });
 
-describe('getExidData()', () => {
-  const exid = (id: string, type?: string) => ({
-    level: 1,
-    pointer: '',
-    tag: 'EXID',
-    data: id,
-    tree: type
+const exid = (
+  id: string,
+  type?: string,
+  ...continuations: string[]
+): GedcomEntry => ({
+  level: 1,
+  pointer: '',
+  tag: 'EXID',
+  data: id,
+  tree: [
+    ...(type
       ? [{level: 2, pointer: '', tag: 'TYPE', data: type, tree: []}]
-      : [],
+      : []),
+    ...continuations.map((line) => ({
+      level: 2,
+      pointer: '',
+      tag: 'CONT',
+      data: line,
+      tree: [],
+    })),
+  ],
+});
+
+describe('getExidData()', () => {
+  it.each([
+    [
+      'https://www.wikitree.com/wiki/',
+      'Sklodowska-2',
+      'https://www.wikitree.com/wiki/Sklodowska-2',
+    ],
+    ['http://example.org/people/', '123', 'http://example.org/people/123'],
+    ['urn:example:', 'abc', 'urn:example:abc'],
+    ['GEDCOM:custom:', 'abc', 'GEDCOM:custom:abc'],
+  ])('appends the identifier to the TYPE URI %s', (type, id, expected) => {
+    expect(getExidData(exid(id, type))).toEqual([expected]);
   });
 
-  it('appends the identifier to the TYPE URI', () => {
-    expect(
-      getExidData(exid('Sklodowska-2', 'https://www.wikitree.com/wiki/')),
-    ).toEqual(['https://www.wikitree.com/wiki/Sklodowska-2']);
+  it('shows a non-URI TYPE before the identifier', () => {
+    expect(getExidData(exid('123', 'my database'))).toEqual([
+      'my database: 123',
+    ]);
   });
 
-  it('keeps the identifier when TYPE is missing or not a URI', () => {
+  it('keeps the identifier when TYPE is missing or blank', () => {
     expect(getExidData(exid('123'))).toEqual(['123']);
-    expect(getExidData(exid('123', 'my database'))).toEqual(['123']);
+    expect(getExidData(exid('123', '   '))).toEqual(['123']);
+  });
+
+  it('joins continuation lines in TYPE', () => {
+    const entry = exid('Sklodowska-2');
+    entry.tree = [
+      {
+        level: 2,
+        pointer: '',
+        tag: 'TYPE',
+        data: 'https://www.wikitree.com/',
+        tree: [{level: 3, pointer: '', tag: 'CONC', data: 'wiki/', tree: []}],
+      },
+    ];
+    expect(getExidData(entry)).toEqual([
+      'https://www.wikitree.com/wiki/Sklodowska-2',
+    ]);
+  });
+
+  it('preserves continuation lines of the identifier', () => {
+    expect(
+      getExidData(
+        exid('Sklodowska-2', 'https://www.wikitree.com/wiki/', 'more'),
+      ),
+    ).toEqual(['https://www.wikitree.com/wiki/Sklodowska-2', 'more']);
+  });
+});
+
+describe('getExidUrl()', () => {
+  it('returns the full URL for HTTP(S) TYPE URIs', () => {
+    expect(
+      getExidUrl(exid('Sklodowska-2', 'https://www.wikitree.com/wiki/')),
+    ).toBe('https://www.wikitree.com/wiki/Sklodowska-2');
+    expect(getExidUrl(exid('123', 'http://example.org/people/'))).toBe(
+      'http://example.org/people/123',
+    );
+    expect(getExidUrl(exid('123', 'HTTPS://example.org/people/'))).toBe(
+      'HTTPS://example.org/people/123',
+    );
+  });
+
+  it('returns undefined when TYPE is missing, blank, or not HTTP(S)', () => {
+    expect(getExidUrl(exid('123'))).toBeUndefined();
+    expect(getExidUrl(exid('123', '   '))).toBeUndefined();
+    expect(getExidUrl(exid('123', 'my database'))).toBeUndefined();
+    expect(getExidUrl(exid('123', 'urn:example:'))).toBeUndefined();
+    expect(getExidUrl(exid('https://example.org/record/123'))).toBeUndefined();
   });
 });
