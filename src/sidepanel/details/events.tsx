@@ -14,6 +14,7 @@ import {
   getImageFileEntry,
   getNonImageFileEntry,
   mapToSource,
+  pointerToId,
   resolveDate,
   resolveFileUrl,
   resolveType,
@@ -151,7 +152,7 @@ function getEventTitle(event: EventData) {
 function getSpouse(indi: string, familyEntry: GedcomEntry, gedcom: GedcomData) {
   const spouseReference = familyEntry.tree
     .filter((familySubEntry) => ['WIFE', 'HUSB'].includes(familySubEntry.tag))
-    .find((familySubEntry) => !familySubEntry.data.includes(indi));
+    .find((familySubEntry) => pointerToId(familySubEntry.data) !== indi);
 
   if (!spouseReference) {
     return undefined;
