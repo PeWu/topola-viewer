@@ -221,14 +221,26 @@ export function getData(entry: GedcomEntry) {
 }
 
 /**
- * Returns the lines of an EXID entry. GEDCOM 7 recommends choosing the TYPE URI
- * so that appending the identifier to it yields the URL of the record.
+ * Returns the TYPE of an EXID entry, with continuation lines joined and
+ * surrounding whitespace removed, or undefined when no usable TYPE is present.
+ */
+function getExidType(entry: GedcomEntry) {
+  const typeEntry = entry.tree.find((subentry) => subentry.tag === 'TYPE');
+  const type = typeEntry && getData(typeEntry).join('').trim();
+  return type || undefined;
+}
+
+/**
+ * Returns the lines of an EXID entry for display. GEDCOM 7 recommends choosing
+ * the TYPE URI so that appending the identifier to it yields the URL of the
+ * record. Non-URI TYPE values are shown as "TYPE: identifier" so that the type
+ * is not lost.
  */
 export function getExidData(entry: GedcomEntry) {
   const [id, ...rest] = getData(entry);
-  const type = entry.tree.find((subentry) => subentry.tag === 'TYPE')?.data;
+  const type = getExidType(entry);
   const isUri = type && /^[a-z][a-z\d+.-]*:/i.test(type);
-  return [isUri ? type + id : id, ...rest];
+  return [isUri ? type + id : type ? `${type}: ${id}` : id, ...rest];
 }
 
 /** Sorts children and spouses. */
