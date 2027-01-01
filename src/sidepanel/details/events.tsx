@@ -30,6 +30,7 @@ interface Props {
   indi: string;
   entries: GedcomEntry[];
   images?: Map<string, string>;
+  imageBaseUrl?: string;
 }
 
 interface EventData {
@@ -191,6 +192,7 @@ function eventImages(
   entry: GedcomEntry,
   gedcom: GedcomData,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ): Image[] {
   const result: Image[] = [];
   entry.tree
@@ -204,7 +206,7 @@ function eventImages(
       const fileEntry = getImageFileEntry(objectEntry);
       if (fileEntry) {
         result.push({
-          url: resolveFileUrl(fileEntry.data, images),
+          url: resolveFileUrl(fileEntry.data, images, imageBaseUrl),
           filename: getFileName(fileEntry) || '',
         });
       }
@@ -216,6 +218,7 @@ function eventFiles(
   entry: GedcomEntry,
   gedcom: GedcomData,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ): FileEntry[] {
   const result: FileEntry[] = [];
   entry.tree
@@ -229,7 +232,7 @@ function eventFiles(
       const fileEntry = getNonImageFileEntry(objectEntry);
       if (fileEntry) {
         result.push({
-          url: resolveFileUrl(fileEntry.data, images),
+          url: resolveFileUrl(fileEntry.data, images, imageBaseUrl),
           filename: getFileName(fileEntry),
           titl: objectEntry.tree.find((entry) => entry.tag === 'TITL')?.data,
         });
@@ -272,11 +275,12 @@ function toEvent(
   indi: string,
   intl: IntlShape,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ): EventData[] {
   if (entry.tag === 'FAMS') {
-    return toFamilyEvents(entry, gedcom, indi, images);
+    return toFamilyEvents(entry, gedcom, indi, images, imageBaseUrl);
   }
-  return toIndiEvent(entry, gedcom, indi, intl, images);
+  return toIndiEvent(entry, gedcom, indi, intl, images, imageBaseUrl);
 }
 
 function toIndiEvent(
@@ -285,6 +289,7 @@ function toIndiEvent(
   indi: string,
   intl: IntlShape,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ): EventData[] {
   const date = resolveDate(entry) || null;
   return [
@@ -294,8 +299,8 @@ function toIndiEvent(
       type: resolveType(entry),
       age: getAge(entry, indi, gedcom, intl),
       place: eventPlace(entry),
-      images: eventImages(entry, gedcom, images),
-      files: eventFiles(entry, gedcom, images),
+      images: eventImages(entry, gedcom, images, imageBaseUrl),
+      files: eventFiles(entry, gedcom, images, imageBaseUrl),
       notes: eventNotes(entry, gedcom),
       sources: eventSources(entry, gedcom),
       indi: indi,
@@ -308,6 +313,7 @@ function toFamilyEvents(
   gedcom: GedcomData,
   indi: string,
   images?: Map<string, string>,
+  imageBaseUrl?: string,
 ): EventData[] {
   const family = dereference(entry, gedcom, (gedcom) => gedcom.fams);
   return flatMap(FAMILY_EVENT_TAGS, (tag) =>
@@ -320,8 +326,8 @@ function toFamilyEvents(
       type: resolveType(familyEvent),
       personLink: getSpouse(indi, family, gedcom),
       place: eventPlace(familyEvent),
-      images: eventImages(familyEvent, gedcom, images),
-      files: eventFiles(familyEvent, gedcom, images),
+      images: eventImages(familyEvent, gedcom, images, imageBaseUrl),
+      files: eventFiles(familyEvent, gedcom, images, imageBaseUrl),
       notes: eventNotes(familyEvent, gedcom),
       sources: eventSources(familyEvent, gedcom),
       indi: indi,
@@ -379,7 +385,14 @@ export function Events(props: Props) {
     props.entries
       .filter((entry) => eventTypeGroup.includes(entry.tag))
       .map((eventEntry) =>
-        toEvent(eventEntry, props.gedcom, props.indi, intl, props.images),
+        toEvent(
+          eventEntry,
+          props.gedcom,
+          props.indi,
+          intl,
+          props.images,
+          props.imageBaseUrl,
+        ),
       )
       .flatMap((events) => events)
       .sort((event1, event2) => compareDates(event1.date, event2.date)),
