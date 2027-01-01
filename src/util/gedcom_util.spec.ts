@@ -8,7 +8,6 @@ import {
   getData,
   getDescendants,
   getExidData,
-  getExidUrl,
   getFileName,
   getImageFileEntry,
   getName,
@@ -446,6 +445,15 @@ describe('getExidData()', () => {
     expect(getExidData(exid('123', '   '))).toEqual(['123']);
   });
 
+  it('trims surrounding whitespace in TYPE', () => {
+    expect(getExidData(exid('123', '  my database  '))).toEqual([
+      'my database: 123',
+    ]);
+    expect(
+      getExidData(exid('Sklodowska-2', ' https://www.wikitree.com/wiki/ ')),
+    ).toEqual(['https://www.wikitree.com/wiki/Sklodowska-2']);
+  });
+
   it('joins continuation lines in TYPE', () => {
     const entry = exid('Sklodowska-2');
     entry.tree = [
@@ -468,27 +476,5 @@ describe('getExidData()', () => {
         exid('Sklodowska-2', 'https://www.wikitree.com/wiki/', 'more'),
       ),
     ).toEqual(['https://www.wikitree.com/wiki/Sklodowska-2', 'more']);
-  });
-});
-
-describe('getExidUrl()', () => {
-  it('returns the full URL for HTTP(S) TYPE URIs', () => {
-    expect(
-      getExidUrl(exid('Sklodowska-2', 'https://www.wikitree.com/wiki/')),
-    ).toBe('https://www.wikitree.com/wiki/Sklodowska-2');
-    expect(getExidUrl(exid('123', 'http://example.org/people/'))).toBe(
-      'http://example.org/people/123',
-    );
-    expect(getExidUrl(exid('123', 'HTTPS://example.org/people/'))).toBe(
-      'HTTPS://example.org/people/123',
-    );
-  });
-
-  it('returns undefined when TYPE is missing, blank, or not HTTP(S)', () => {
-    expect(getExidUrl(exid('123'))).toBeUndefined();
-    expect(getExidUrl(exid('123', '   '))).toBeUndefined();
-    expect(getExidUrl(exid('123', 'my database'))).toBeUndefined();
-    expect(getExidUrl(exid('123', 'urn:example:'))).toBeUndefined();
-    expect(getExidUrl(exid('https://example.org/record/123'))).toBeUndefined();
   });
 });

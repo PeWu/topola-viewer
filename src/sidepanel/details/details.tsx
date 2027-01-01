@@ -6,6 +6,7 @@ import {
   dereference,
   GedcomData,
   getData,
+  getExidData,
   getFileName,
   getImageFileEntry,
   getNonImageFileEntry,
@@ -15,7 +16,6 @@ import {
 import {Config, Ids} from '../config/config';
 import {AdditionalFiles, FileEntry} from './additional-files';
 import {ALL_SUPPORTED_EVENT_TYPES, Events} from './events';
-import {getExidDisplayLines} from './exid';
 import {ImmediateFamily} from './immediate-family';
 import {MultilineText} from './multiline-text';
 import {Sources} from './sources';
@@ -36,9 +36,7 @@ const EXCLUDED_TAGS = [
 function dataDetails(entry: GedcomEntry) {
   const lines = [];
   if (entry.data) {
-    lines.push(
-      ...(entry.tag === 'EXID' ? getExidDisplayLines(entry) : getData(entry)),
-    );
+    lines.push(...(entry.tag === 'EXID' ? getExidData(entry) : getData(entry)));
   }
   entry.tree
     .filter((subentry) => subentry.tag === 'NOTE')

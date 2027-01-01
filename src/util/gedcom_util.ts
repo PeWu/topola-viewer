@@ -243,20 +243,6 @@ export function getExidData(entry: GedcomEntry) {
   return [isUri ? type + id : type ? `${type}: ${id}` : id, ...rest];
 }
 
-/**
- * Returns the full HTTP(S) URL for an EXID entry, or undefined when its TYPE is
- * not an HTTP(S) URI. The URL is formed only from the TYPE and identifier
- * present in the GEDCOM data; no external URL rules are inferred here.
- */
-export function getExidUrl(entry: GedcomEntry): string | undefined {
-  const type = getExidType(entry);
-  if (!type || !/^https?:\/\//i.test(type)) {
-    return undefined;
-  }
-  const [id] = getData(entry);
-  return type + id;
-}
-
 /** Sorts children and spouses. */
 export function normalizeGedcom(gedcom: ModelData): ModelData {
   return sortSpouses(sortChildren(gedcom));
