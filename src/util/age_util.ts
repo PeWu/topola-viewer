@@ -81,6 +81,15 @@ function formatAgeBetween(
   );
 }
 
+/**
+ * Returns true if every date in the given date or range has a year. Dates that
+ * could not be parsed (e.g. "UNKNOWN" or "13 JAN 1712/13") only have a text.
+ */
+function hasYears(dateOrRange: DateOrRange): boolean {
+  const {date, dateRange} = dateOrRange;
+  return [date, dateRange?.from, dateRange?.to].every((d) => !d || !!d.year);
+}
+
 function canCalculateAge(
   birthDate: DateOrRange | undefined,
   deathDate: DateOrRange | undefined,
@@ -88,6 +97,10 @@ function canCalculateAge(
   if (birthDate && deathDate) {
     // cannot calculate if there is no valid birth or death date
     if (!isValidDateOrRange(birthDate) || !isValidDateOrRange(deathDate)) {
+      return false;
+    }
+    // cannot calculate if the year of birth or death is not known
+    if (!hasYears(birthDate) || !hasYears(deathDate)) {
       return false;
     }
     //cannot calculate if death date is before birth date
