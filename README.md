@@ -7,14 +7,16 @@ View your genealogy data using an interactive chart.
 Website: https://pewu.github.io/topola-viewer
 
 <p align="center">
-  <a href="https://pewu.github.io/topola-viewer/#/view?url=http%3A%2F%2Fgenpol.com%2Fmodule-Downloads-prep_hand_out-lid-32.html">
+  <a href="https://apps.wikitree.com/apps/wiech13/topola-viewer/#/view?indi=Wojtyla-13&source=wikitree">
     <img src="screenshot.png" width="320" alt="screenshot">
   </a>
 </p>
 
 If you find this project useful, consider buying me a coffee.
 
-[![buy me a coffee](https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png)](https://www.buymeacoffee.com/pewu)
+<a href="https://www.buymeacoffee.com/pewu">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="buy me a coffee" height="41">
+</a>
 
 ## Features
 
@@ -90,6 +92,12 @@ Viewer, install
 [_Interactive Family Tree_](https://gramps-project.org/wiki/index.php/Interactive_Family_Tree)
 plugin from the Gramps plugin manager. The plugin will add a _Tools->Analysis
 and Exploration->Interactive Family Tree_ menu item to Gramps.
+
+The first time you open your tree from Gramps, your browser may ask for
+permission to access other apps and services on this device. This is expected:
+Topola reads your tree directly from the temporary local server Gramps starts on
+your computer, which is what keeps your genealogy data private without uploading
+it to any external server. Click **Allow** to load your tree.
 
 Source code: https://github.com/gramps-project/addons-source/tree/master/Topola
 

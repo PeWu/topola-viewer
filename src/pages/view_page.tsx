@@ -1,4 +1,4 @@
-import {Center, Loader} from '@mantine/core';
+import {Loader} from '@mantine/core';
 import {useCallback, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {Chart} from '../chart/chart';
@@ -12,8 +12,8 @@ import {
 } from '../chart/chart_export';
 import {ChartType} from '../chart/chart_types';
 import {ErrorMessage, ErrorPopup} from '../components/error_display';
+import {LoadingIndicator} from '../components/loading_indicator';
 import {ProgressPill} from '../components/progress_pill';
-import {V4Banner} from '../components/v4_banner';
 import {DataSourceEnum} from '../datasource/data_source';
 import {DonatsoChart} from '../donatso-chart';
 import {useGenealogyLoader} from '../hooks/use_genealogy_loader';
@@ -31,6 +31,7 @@ import {
 import {SidePanel} from '../sidepanel/side-panel';
 import {analyticsEvent} from '../util/analytics';
 import {IndiInfo} from '../util/gedcom_util';
+import {isRemoteOriginLoadingLocalUrl} from '../util/local_url';
 
 export enum AppState {
   INITIAL,
@@ -195,6 +196,12 @@ export function ViewPage() {
     );
   }
 
+  const localNetworkUrl =
+    sourceSpec?.source === DataSourceEnum.GEDCOM_URL &&
+    isRemoteOriginLoadingLocalUrl(sourceSpec.url, sourceSpec.handleCors)
+      ? sourceSpec.url
+      : undefined;
+
   function renderMainArea() {
     switch (state) {
       case AppState.SHOWING_CHART:
@@ -235,14 +242,21 @@ export function ViewPage() {
       }
 
       case AppState.ERROR:
-        return <ErrorMessage message={error || 'Unknown error'} />;
+        return (
+          <ErrorMessage
+            message={error || 'Unknown error'}
+            onRetry={localNetworkUrl ? resetLoader : undefined}
+          />
+        );
 
       case AppState.INITIAL:
       case AppState.LOADING:
         return (
-          <Center style={{height: '100%'}}>
-            <Loader size="xl" />
-          </Center>
+          <LoadingIndicator
+            localNetworkUrl={
+              state === AppState.LOADING ? localNetworkUrl : undefined
+            }
+          />
         );
     }
   }
@@ -272,7 +286,6 @@ export function ViewPage() {
         onGoogleSignOut={onGoogleSignOut}
         onGoogleTokenAcquired={() => setHasGoogleToken(true)}
       />
-      <V4Banner standalone={standalone} />
       {renderMainArea()}
       {showAuthModal && failedFileId && (
         <GoogleAuthModal

@@ -1,8 +1,8 @@
-import {Alert, Portal} from '@mantine/core';
+import {Alert, Button, Portal} from '@mantine/core';
 import {FormattedMessage} from 'react-intl';
 
 /** Shows an error message in the middle of the screen. */
-export function ErrorMessage(props: {message?: string}) {
+export function ErrorMessage(props: {message?: string; onRetry?: () => void}) {
   return (
     <Alert
       color="red"
@@ -17,6 +17,13 @@ export function ErrorMessage(props: {message?: string}) {
       style={{maxWidth: 600, margin: 'auto'}}
     >
       {props.message}
+      {props.onRetry && (
+        <div style={{marginTop: 12}}>
+          <Button variant="light" color="red" size="xs" onClick={props.onRetry}>
+            <FormattedMessage id="error.retry" defaultMessage="Try again" />
+          </Button>
+        </div>
+      )}
     </Alert>
   );
 }

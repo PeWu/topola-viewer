@@ -1,14 +1,20 @@
 import {Buffer} from 'buffer';
-import {strFromU8, strToU8, unzip, Unzipped} from 'fflate';
+import {strToU8, unzip, Unzipped} from 'fflate';
 import {ModelData} from 'topola/model';
 import {analyticsEvent} from '../util/analytics';
 import {TopolaError} from '../util/error';
+import {decodeGedcom} from '../util/gedcom_encoding';
 import {
   convertGedcom,
   getSoftware,
   IndiInfo,
   TopolaData,
 } from '../util/gedcom_util';
+import {
+  getLocalNetworkPermissionState,
+  getUrlAddressSpace,
+  isRemoteOriginLoadingLocalUrl,
+} from '../util/local_url';
 import {DataSource, DataSourceEnum, SourceSelection} from './data_source';
 import {getStoredGedcom} from './gedcom_store';
 
@@ -117,7 +123,7 @@ async function loadGedzip(
         if (gedcom) {
           console.warn('Multiple GEDCOM files found in zip archive.');
         } else {
-          gedcom = strFromU8(unzipped[fileName]);
+          gedcom = decodeGedcom(unzipped[fileName]);
         }
       } else {
         // Save image for later.
@@ -147,7 +153,8 @@ export async function loadFile(
   if (fileHeader === 'PK') {
     return loadGedzip(blob);
   }
-  return {gedcom: await blob.text(), images: new Map()};
+  const gedcom = decodeGedcom(new Uint8Array(await blob.arrayBuffer()));
+  return {gedcom, images: new Map()};
 }
 
 /** Parses the given file and prepares the TopolaData structure, revoking URLs on error. */
@@ -195,7 +202,34 @@ export async function loadFromUrl(
 
   const urlToFetch = handleCors ? 'https://topolaproxy.bieda.it/' + url : url;
 
-  const response = await window.fetch(urlToFetch);
+  let response: Response;
+  try {
+    response = await window.fetch(urlToFetch);
+  } catch (error) {
+    if (isRemoteOriginLoadingLocalUrl(url, handleCors)) {
+      const permissionState = await getLocalNetworkPermissionState(
+        getUrlAddressSpace(url),
+      );
+      if (permissionState === 'denied') {
+        throw new TopolaError(
+          'LOCAL_NETWORK_PERMISSION_DENIED',
+          'Access to other apps and services on this device was blocked by' +
+            ' your browser. Topola needs this permission to read your tree' +
+            ' directly from your computer without uploading it. Open site' +
+            ' settings from your browser address bar, allow access to apps on' +
+            ' this device (or local network access), and reload the page.',
+        );
+      }
+      throw new TopolaError(
+        'LOCAL_SERVER_UNREACHABLE',
+        'Could not connect to the local server on your computer. Make sure' +
+          ' your genealogy application (such as Gramps) is still running. If' +
+          ' your browser blocked access to apps and services on this device,' +
+          ' allow it in site settings from the address bar and try again.',
+      );
+    }
+    throw error;
+  }
   if (response.status !== 200) {
     throw new Error(response.statusText);
   }

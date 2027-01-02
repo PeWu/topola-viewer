@@ -167,4 +167,10 @@ test.describe('WikiTree View', () => {
     // So Radobod should be loaded initially and displayed.
     await expect(page.locator('#content')).toContainText('Radobod');
   });
+
+  test('lists children in the details panel', async ({page}) => {
+    await expect(
+      page.getByTestId('details').getByRole('link', {name: 'Radobod Smith'}),
+    ).toBeVisible();
+  });
 });

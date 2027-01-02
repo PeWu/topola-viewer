@@ -238,9 +238,9 @@ function famToGedcom(fam: FamilyRecord): GedcomEntry {
   (fam.children || []).forEach((child) =>
     record.tree.push({
       level: 1,
-      pointer: child,
-      tag: 'CHILD',
-      data: '',
+      pointer: '',
+      tag: 'CHIL',
+      data: `@${child}@`,
       tree: [],
     }),
   );
