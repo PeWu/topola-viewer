@@ -11,6 +11,7 @@ import {
   IconTrain,
   IconUsers,
 } from '@tabler/icons-react';
+import {GedcomEntry} from 'parse-gedcom';
 import queryString from 'query-string';
 import {FormattedMessage} from 'react-intl';
 import {Link, useLocation, useNavigate} from 'react-router';
@@ -47,6 +48,8 @@ interface Props {
   showingChart: boolean;
   /** Data used for the search index. */
   data?: ModelData;
+  /** GEDCOM records of the individuals, used by the search. */
+  gedcomIndis?: {[id: string]: GedcomEntry};
   standalone: boolean;
   /** Whether to show the "All relatives" chart type in the menu. */
   allowAllRelativesChart?: boolean;
@@ -74,6 +77,7 @@ export function TopBar(props: Props) {
   const {searchResults, searchString, setSearchString, handleResultSelect} =
     useSearch({
       data: props.data,
+      gedcomIndis: props.gedcomIndis,
       onSelection: props.eventHandlers?.onSelection,
     });
 
