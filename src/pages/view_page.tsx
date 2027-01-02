@@ -169,6 +169,8 @@ export function ViewPage() {
         hideSex={config.sex}
         occupations={config.occupations}
         titles={config.titles}
+        origins={config.origins}
+        originAreas={config.originAreas}
         placeDisplay={config.place}
         placeCount={config.placeCount}
         generationsUp={getGenerationsUp(config)}

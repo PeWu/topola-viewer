@@ -1,13 +1,14 @@
-import {Button, Radio, Stack, Text, Tooltip} from '@mantine/core';
+import {Button, Checkbox, Radio, Stack, Text, Tooltip} from '@mantine/core';
 import {ParsedQuery} from 'query-string';
 import {ReactNode} from 'react';
 import {FormattedMessage} from 'react-intl';
 import type {ColorTarget} from 'topola/toolkit';
 import {GedcomData} from '../../util/gedcom_util';
+import {Origins} from '../../util/origin_util';
 import {DEFAULT_PLACE_DISPLAY_COUNT, PlaceDisplay} from '../../util/place_util';
 import {SourceHead} from '../head/head';
 
-export {PlaceDisplay};
+export {Origins, PlaceDisplay};
 export type {ColorTarget};
 
 export enum ChartColors {
@@ -146,6 +147,8 @@ export interface Config {
   placeCount: number;
   occupations: Occupations;
   titles: Titles;
+  origins: Origins;
+  originAreas: boolean;
   generationsUp: GenerationLimit;
   generationsUpCount: number;
   generationsDown: GenerationLimit;
@@ -162,6 +165,8 @@ export const DEFALUT_CONFIG: Config = {
   placeCount: DEFAULT_PLACE_DISPLAY_COUNT,
   occupations: Occupations.HIDE,
   titles: Titles.HIDE,
+  origins: Origins.NONE,
+  originAreas: false,
   generationsUp: GenerationLimit.ALL,
   generationsUpCount: DEFAULT_GENERATION_LIMIT_COUNT,
   generationsDown: GenerationLimit.ALL,
@@ -220,6 +225,14 @@ const TITLES_ARG = new Map<string, Titles>([
 const TITLES_ARG_INVERSE = new Map<Titles, string>();
 TITLES_ARG.forEach((v, k) => TITLES_ARG_INVERSE.set(v, k));
 
+const ORIGINS_ARG = new Map<string, Origins>([
+  ['n', Origins.NONE],
+  ['c', Origins.CITY],
+  ['d', Origins.DEPARTMENT],
+]);
+const ORIGINS_ARG_INVERSE = new Map<Origins, string>();
+ORIGINS_ARG.forEach((v, k) => ORIGINS_ARG_INVERSE.set(v, k));
+
 function parseGenerationCount(value: string | undefined): number | undefined {
   const count = parseInt(value ?? '', 10);
   return count >= 0 && count <= MAX_GENERATION_LIMIT_COUNT ? count : undefined;
@@ -248,6 +261,8 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
     occupations:
       OCCUPATIONS_ARG.get(getParam('o') ?? '') ?? DEFALUT_CONFIG.occupations,
     titles: TITLES_ARG.get(getParam('t') ?? '') ?? DEFALUT_CONFIG.titles,
+    origins: ORIGINS_ARG.get(getParam('og') ?? '') ?? DEFALUT_CONFIG.origins,
+    originAreas: getParam('oa') === 's',
     generationsUp:
       generationsUp !== undefined
         ? GenerationLimit.LIMITED
@@ -299,6 +314,11 @@ export function configToArgs(config: Config): ParsedQuery {
     config.titles !== DEFALUT_CONFIG.titles
       ? (TITLES_ARG_INVERSE.get(config.titles) ?? null)
       : null;
+  result.og =
+    config.origins !== DEFALUT_CONFIG.origins
+      ? (ORIGINS_ARG_INVERSE.get(config.origins) ?? null)
+      : null;
+  result.oa = config.originAreas ? 's' : null;
   result.gu =
     config.generationsUp === GenerationLimit.LIMITED
       ? String(config.generationsUpCount)
@@ -753,6 +773,64 @@ export function ConfigPanel(props: {
               />
             </Stack>
           </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage
+              id="config.origins"
+              defaultMessage="Geographic origins"
+            />
+          </Text>
+          <Radio.Group
+            value={String(props.config.origins)}
+            onChange={(val) => props.onChange({origins: Number(val)})}
+          >
+            <Stack gap={4}>
+              <Radio
+                value="0"
+                label={
+                  <FormattedMessage
+                    id="config.origins.NONE"
+                    defaultMessage="hide"
+                  />
+                }
+              />
+              <Radio
+                value="1"
+                label={
+                  <FormattedMessage
+                    id="config.origins.CITY"
+                    defaultMessage="by city"
+                  />
+                }
+              />
+              <Radio
+                value="2"
+                label={
+                  <FormattedMessage
+                    id="config.origins.DEPARTMENT"
+                    defaultMessage="by department"
+                  />
+                }
+              />
+            </Stack>
+          </Radio.Group>
+          {props.config.origins !== Origins.NONE && (
+            <Checkbox
+              mt={8}
+              checked={props.config.originAreas}
+              onChange={(e) =>
+                props.onChange({originAreas: e.currentTarget.checked})
+              }
+              label={
+                <FormattedMessage
+                  id="config.origins.areas"
+                  defaultMessage="background areas (hourglass view)"
+                />
+              }
+            />
+          )}
         </div>
 
         <GenerationLimitItem
