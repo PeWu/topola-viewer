@@ -6,6 +6,8 @@ import {
   downloadPdf,
   downloadPng,
   downloadSvg,
+  ExportOptions,
+  formatExportFooter,
   printChart,
 } from '../chart/chart_export';
 import {ChartType} from '../chart/chart_types';
@@ -20,7 +22,12 @@ import {useUrlState} from '../hooks/use_url_state';
 import {useWebMcpBridge} from '../hooks/use_webmcp_bridge';
 import {GoogleAuthModal} from '../menu/google_auth_modal';
 import {TopBar} from '../menu/top_bar';
-import {getGenerationsDown, getGenerationsUp} from '../sidepanel/config/config';
+import {
+  ExportTimestamp,
+  getFontFamilyStack,
+  getGenerationsDown,
+  getGenerationsUp,
+} from '../sidepanel/config/config';
 import {SidePanel} from '../sidepanel/side-panel';
 import {analyticsEvent} from '../util/analytics';
 import {IndiInfo} from '../util/gedcom_util';
@@ -98,15 +105,25 @@ export function ViewPage() {
 
   useWebMcpBridge(data, detailIndi, onSelection);
 
+  function getExportOptions(): ExportOptions | undefined {
+    if (config.exportTimestamp !== ExportTimestamp.SHOW) {
+      return undefined;
+    }
+    return {
+      footerText: formatExportFooter(intl, {head: data?.gedcom.head}),
+      fontFamily: getFontFamilyStack(config.fontFamily),
+    };
+  }
+
   function onPrint() {
     analyticsEvent('print');
-    void printChart();
+    void printChart(getExportOptions());
   }
 
   async function onDownloadPdf() {
     analyticsEvent('download_pdf');
     try {
-      await downloadPdf();
+      await downloadPdf(getExportOptions());
     } catch (_e) {
       displayErrorPopup(
         intl.formatMessage({
@@ -122,7 +139,7 @@ export function ViewPage() {
   async function onDownloadPng() {
     analyticsEvent('download_png');
     try {
-      await downloadPng();
+      await downloadPng(getExportOptions());
     } catch (_e) {
       displayErrorPopup(
         intl.formatMessage({
@@ -137,7 +154,7 @@ export function ViewPage() {
 
   function onDownloadSvg() {
     analyticsEvent('download_svg');
-    void downloadSvg();
+    void downloadSvg(getExportOptions());
   }
 
   function renderChart(selection: IndiInfo) {

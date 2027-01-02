@@ -177,5 +177,10 @@
   "loading.local_network_hint": "Votre navigateur peut demander l'autorisation d'accéder à d'autres applications et services sur cet appareil. C'est normal — cliquez sur Autoriser pour que Topola puisse lire votre arbre directement depuis votre application locale (comme Gramps) sans envoyer vos données vers un serveur.",
   "error.LOCAL_NETWORK_PERMISSION_DENIED": "L'accès aux autres applications et services sur cet appareil a été bloqué par votre navigateur. Topola a besoin de cette autorisation pour lire votre arbre directement depuis votre ordinateur sans le téléverser. Ouvrez les paramètres du site depuis la barre d'adresse, autorisez l'accès aux applications sur cet appareil (ou au réseau local) et rechargez la page.",
   "error.LOCAL_SERVER_UNREACHABLE": "Impossible de se connecter au serveur local sur votre ordinateur. Vérifiez que votre application de généalogie (comme Gramps) est toujours ouverte. Si votre navigateur a bloqué l'accès aux applications et services sur cet appareil, autorisez-le dans les paramètres du site depuis la barre d'adresse et réessayez.",
-  "error.retry": "Réessayer"
+  "error.retry": "Réessayer",
+  "config.export_timestamp": "Horodatage d’exportation",
+  "config.export_timestamp.HIDE": "cacher",
+  "config.export_timestamp.SHOW": "afficher",
+  "export.generated_on": "Généré par Topola Genealogy le {timestamp}",
+  "export.data_updated": "Données mises à jour : {date}"
 }

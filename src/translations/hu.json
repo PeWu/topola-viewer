@@ -188,5 +188,10 @@
   "loading.local_network_hint": "A böngésző engedélyt kérhet az eszközön futó más alkalmazások és szolgáltatások eléréséhez. Ez normális — kattintson az Engedélyezés gombra, hogy a Topola közvetlenül a helyi alkalmazásból (például a Grampsból) olvashassa be a családfát anélkül, hogy az adatait bármilyen szerverre feltöltené.",
   "error.LOCAL_NETWORK_PERMISSION_DENIED": "A böngésző letiltotta az eszközön lévő más alkalmazások és szolgáltatások elérését. A Topolának erre az engedélyre van szüksége ahhoz, hogy a családfát feltöltés nélkül, közvetlenül a számítógépéről olvassa be. Nyissa meg a webhely beállításait a címsorból, engedélyezze az eszközön lévő alkalmazások (vagy a helyi hálózat) elérését, majd töltse újra az oldalt.",
   "error.LOCAL_SERVER_UNREACHABLE": "Nem sikerült csatlakozni a számítógépén futó helyi szerverhez. Győződjön meg róla, hogy a családfakezelő alkalmazás (például a Gramps) még fut. Ha a böngésző letiltotta az eszközön lévő alkalmazások és szolgáltatások elérését, engedélyezze a címsor webhelybeállításaiban, majd próbálja újra.",
-  "error.retry": "Próbálja újra"
+  "error.retry": "Próbálja újra",
+  "config.export_timestamp": "Exportálás időbélyege",
+  "config.export_timestamp.HIDE": "elrejtés",
+  "config.export_timestamp.SHOW": "megjelenítés",
+  "export.generated_on": "Létrehozva: Topola Genealogy, {timestamp}",
+  "export.data_updated": "Adatok frissítve: {date}"
 }

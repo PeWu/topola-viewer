@@ -188,5 +188,10 @@
   "loading.local_network_hint": "Uw browser vraagt mogelijk om toestemming voor toegang tot andere apps en services op dit apparaat. Dit is normaal — klik op Toestaan zodat Topola uw stamboom rechtstreeks vanuit uw lokale programma (zoals Gramps) kan lezen zonder uw gegevens naar een server te uploaden.",
   "error.LOCAL_NETWORK_PERMISSION_DENIED": "De toegang tot andere apps en services op dit apparaat is geblokkeerd door uw browser. Topola heeft deze toestemming nodig om uw stamboom rechtstreeks vanaf uw computer te lezen zonder deze te uploaden. Open de site-instellingen via de adresbalk, sta toegang tot apps op dit apparaat (of het lokale netwerk) toe en laad de pagina opnieuw.",
   "error.LOCAL_SERVER_UNREACHABLE": "Kan geen verbinding maken met de lokale server op uw computer. Controleer of uw genealogieprogramma (zoals Gramps) nog actief is. Als uw browser de toegang tot apps en services op dit apparaat heeft geblokkeerd, sta dit dan toe in de site-instellingen via de adresbalk en probeer het opnieuw.",
-  "error.retry": "Opnieuw proberen"
+  "error.retry": "Opnieuw proberen",
+  "config.export_timestamp": "Tijdstempel bij export",
+  "config.export_timestamp.HIDE": "verbergen",
+  "config.export_timestamp.SHOW": "tonen",
+  "export.generated_on": "Gegenereerd met Topola Genealogy op {timestamp}",
+  "export.data_updated": "Gegevens bijgewerkt: {date}"
 }

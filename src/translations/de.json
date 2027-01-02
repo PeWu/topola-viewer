@@ -177,5 +177,10 @@
   "loading.local_network_hint": "Ihr Browser fragt möglicherweise um Erlaubnis für den Zugriff auf andere Apps und Dienste auf diesem Gerät. Das ist erwartet — klicken Sie auf „Zulassen“, damit Topola Ihren Stammbaum direkt aus Ihrer lokalen Anwendung (z. B. Gramps) lesen kann, ohne Ihre Daten auf einen Server hochzuladen.",
   "error.LOCAL_NETWORK_PERMISSION_DENIED": "Der Zugriff auf andere Apps und Dienste auf diesem Gerät wurde von Ihrem Browser blockiert. Topola benötigt diese Berechtigung, um Ihren Stammbaum direkt von Ihrem Computer zu lesen, ohne ihn hochzuladen. Öffnen Sie die Website-Einstellungen in der Adressleiste, erlauben Sie den Zugriff auf Apps auf diesem Gerät (oder das lokale Netzwerk) und laden Sie die Seite neu.",
   "error.LOCAL_SERVER_UNREACHABLE": "Verbindung zum lokalen Server auf Ihrem Computer fehlgeschlagen. Stellen Sie sicher, dass Ihre Genealogie-Anwendung (z. B. Gramps) noch läuft. Falls Ihr Browser den Zugriff auf Apps und Dienste auf diesem Gerät blockiert hat, erlauben Sie ihn in den Website-Einstellungen in der Adressleiste und versuchen Sie es erneut.",
-  "error.retry": "Erneut versuchen"
+  "error.retry": "Erneut versuchen",
+  "config.export_timestamp": "Zeitstempel beim Export",
+  "config.export_timestamp.HIDE": "verbergen",
+  "config.export_timestamp.SHOW": "anzeigen",
+  "export.generated_on": "Erstellt mit Topola Genealogy am {timestamp}",
+  "export.data_updated": "Datenstand: {date}"
 }

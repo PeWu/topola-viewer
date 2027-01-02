@@ -188,5 +188,10 @@
   "loading.local_network_hint": "Przeglądarka może poprosić o zgodę na dostęp do innych aplikacji i usług na tym urządzeniu. To normalne — kliknij Zezwól, aby Topola mogła odczytać drzewo bezpośrednio z lokalnej aplikacji (np. Gramps) bez wysyłania danych na żaden serwer.",
   "error.LOCAL_NETWORK_PERMISSION_DENIED": "Dostęp do innych aplikacji i usług na tym urządzeniu został zablokowany przez przeglądarkę. Topola potrzebuje tego uprawnienia, aby odczytać drzewo bezpośrednio z Twojego komputera bez jego przesyłania. Otwórz ustawienia witryny z paska adresu, zezwól na dostęp do aplikacji na urządzeniu (lub sieci lokalnej) i odśwież stronę.",
   "error.LOCAL_SERVER_UNREACHABLE": "Nie udało się połączyć z lokalnym serwerem na Twoim komputerze. Upewnij się, że aplikacja genealogiczna (np. Gramps) jest nadal uruchomiona. Jeśli przeglądarka zablokowała dostęp do aplikacji i usług na tym urządzeniu, zezwól na niego w ustawieniach witryny w pasku adresu i spróbuj ponownie.",
-  "error.retry": "Spróbuj ponownie"
+  "error.retry": "Spróbuj ponownie",
+  "config.export_timestamp": "Znacznik czasu eksportu",
+  "config.export_timestamp.HIDE": "ukryj",
+  "config.export_timestamp.SHOW": "pokaż",
+  "export.generated_on": "Wygenerowano w Topola Genealogy: {timestamp}",
+  "export.data_updated": "Aktualizacja danych: {date}"
 }

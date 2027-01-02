@@ -177,5 +177,10 @@
   "loading.local_network_hint": "Prohlížeč vás může požádat o povolení přístupu k dalším aplikacím a službám na tomto zařízení. Je to očekávané — klikněte na Povolit, aby mohla Topola načíst váš rodokmen přímo z lokální aplikace (například Gramps), aniž by data kamkoli nahrávala.",
   "error.LOCAL_NETWORK_PERMISSION_DENIED": "Přístup k dalším aplikacím a službám na tomto zařízení byl v prohlížeči zablokován. Topola toto oprávnění potřebuje, aby mohla načíst rodokmen přímo z vašeho počítače bez jeho odesílání na server. Otevřete nastavení webu v adresním řádku, povolte přístup k aplikacím na zařízení (nebo k místní síti) a stránku znovu načtěte.",
   "error.LOCAL_SERVER_UNREACHABLE": "Nepodařilo se připojit k místnímu serveru na vašem počítači. Ujistěte se, že vaše genealogická aplikace (například Gramps) stále běží. Pokud prohlížeč zablokoval přístup k aplikacím a službám na tomto zařízení, povolte jej v nastavení webu v adresním řádku a zkuste to znovu.",
-  "error.retry": "Zkusit znovu"
+  "error.retry": "Zkusit znovu",
+  "config.export_timestamp": "Časové razítko exportu",
+  "config.export_timestamp.HIDE": "skrýt",
+  "config.export_timestamp.SHOW": "zobrazit",
+  "export.generated_on": "Vygenerováno v Topola Genealogy: {timestamp}",
+  "export.data_updated": "Data aktualizována: {date}"
 }
